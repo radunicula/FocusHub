@@ -263,15 +263,18 @@ export const SEARCH_ENGINES = [
   { name: 'GitHub', url: 'https://github.com/search?q=' },
 ];
 
+// Optional default Cloudflare Worker proxy URL for MSN Weather (can also be set from the weather popover UI)
+export const DEFAULT_MSN_WEATHER_PROXY_URL = '';
+
 // Cities available in the weather and forecast widgets (Sibiu is first and the default)
 export const WEATHER_CITIES = [
-  { name: 'Sibiu', lat: 45.7983, lon: 24.1256, mockTemp: 17, mockDesc: 'Clear', mockWind: 10, mockIcon: '☀️' },
-  { name: 'Bucharest', lat: 44.4268, lon: 26.1025, mockTemp: 21, mockDesc: 'Clear', mockWind: 11, mockIcon: '☀️' },
-  { name: 'Cluj-Napoca', lat: 46.7712, lon: 23.6236, mockTemp: 18, mockDesc: 'Partly cloudy', mockWind: 9, mockIcon: '⛅' },
-  { name: 'Timisoara', lat: 45.7489, lon: 21.2087, mockTemp: 22, mockDesc: 'Clear', mockWind: 14, mockIcon: '☀️' },
-  { name: 'Iasi', lat: 47.1585, lon: 27.6014, mockTemp: 19, mockDesc: 'Partly cloudy', mockWind: 12, mockIcon: '🌤️' },
-  { name: 'Brasov', lat: 45.6427, lon: 25.5887, mockTemp: 16, mockDesc: 'Cool', mockWind: 8, mockIcon: '⛅' },
-  { name: 'Constanta', lat: 44.1598, lon: 28.6348, mockTemp: 20, mockDesc: 'Light breeze', mockWind: 19, mockIcon: '🌤️' },
+  { name: 'Sibiu', region: 'Sibiu', lat: 45.7974, lon: 24.1519, mockTemp: 17, mockDesc: 'Clear', mockWind: 10, mockIcon: '☀️' },
+  { name: 'Bucharest', region: 'Bucharest', lat: 44.4268, lon: 26.1025, mockTemp: 21, mockDesc: 'Clear', mockWind: 11, mockIcon: '☀️' },
+  { name: 'Cluj-Napoca', region: 'Cluj', lat: 46.7712, lon: 23.6236, mockTemp: 18, mockDesc: 'Partly cloudy', mockWind: 9, mockIcon: '⛅' },
+  { name: 'Timisoara', region: 'Timis', lat: 45.7489, lon: 21.2087, mockTemp: 22, mockDesc: 'Clear', mockWind: 14, mockIcon: '☀️' },
+  { name: 'Iasi', region: 'Iasi', lat: 47.1585, lon: 27.6014, mockTemp: 19, mockDesc: 'Partly cloudy', mockWind: 12, mockIcon: '🌤️' },
+  { name: 'Brasov', region: 'Brasov', lat: 45.6427, lon: 25.5887, mockTemp: 16, mockDesc: 'Cool', mockWind: 8, mockIcon: '⛅' },
+  { name: 'Constanta', region: 'Constanta', lat: 44.1598, lon: 28.6348, mockTemp: 20, mockDesc: 'Light breeze', mockWind: 19, mockIcon: '🌤️' },
 ];
 
 // Preset time zones for the world clocks widget

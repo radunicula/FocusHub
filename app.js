@@ -256,14 +256,15 @@
     { name: "YouTube", url: "https://www.youtube.com/results?search_query=" },
     { name: "GitHub", url: "https://github.com/search?q=" }
   ];
+  var DEFAULT_MSN_WEATHER_PROXY_URL = "";
   var WEATHER_CITIES = [
-    { name: "Sibiu", lat: 45.7983, lon: 24.1256, mockTemp: 17, mockDesc: "Clear", mockWind: 10, mockIcon: "☀️" },
-    { name: "Bucharest", lat: 44.4268, lon: 26.1025, mockTemp: 21, mockDesc: "Clear", mockWind: 11, mockIcon: "☀️" },
-    { name: "Cluj-Napoca", lat: 46.7712, lon: 23.6236, mockTemp: 18, mockDesc: "Partly cloudy", mockWind: 9, mockIcon: "⛅" },
-    { name: "Timisoara", lat: 45.7489, lon: 21.2087, mockTemp: 22, mockDesc: "Clear", mockWind: 14, mockIcon: "☀️" },
-    { name: "Iasi", lat: 47.1585, lon: 27.6014, mockTemp: 19, mockDesc: "Partly cloudy", mockWind: 12, mockIcon: "🌤️" },
-    { name: "Brasov", lat: 45.6427, lon: 25.5887, mockTemp: 16, mockDesc: "Cool", mockWind: 8, mockIcon: "⛅" },
-    { name: "Constanta", lat: 44.1598, lon: 28.6348, mockTemp: 20, mockDesc: "Light breeze", mockWind: 19, mockIcon: "🌤️" }
+    { name: "Sibiu", region: "Sibiu", lat: 45.7974, lon: 24.1519, mockTemp: 17, mockDesc: "Clear", mockWind: 10, mockIcon: "☀️" },
+    { name: "Bucharest", region: "Bucharest", lat: 44.4268, lon: 26.1025, mockTemp: 21, mockDesc: "Clear", mockWind: 11, mockIcon: "☀️" },
+    { name: "Cluj-Napoca", region: "Cluj", lat: 46.7712, lon: 23.6236, mockTemp: 18, mockDesc: "Partly cloudy", mockWind: 9, mockIcon: "⛅" },
+    { name: "Timisoara", region: "Timis", lat: 45.7489, lon: 21.2087, mockTemp: 22, mockDesc: "Clear", mockWind: 14, mockIcon: "☀️" },
+    { name: "Iasi", region: "Iasi", lat: 47.1585, lon: 27.6014, mockTemp: 19, mockDesc: "Partly cloudy", mockWind: 12, mockIcon: "🌤️" },
+    { name: "Brasov", region: "Brasov", lat: 45.6427, lon: 25.5887, mockTemp: 16, mockDesc: "Cool", mockWind: 8, mockIcon: "⛅" },
+    { name: "Constanta", region: "Constanta", lat: 44.1598, lon: 28.6348, mockTemp: 20, mockDesc: "Light breeze", mockWind: 19, mockIcon: "🌤️" }
   ];
   var WORLD_TIMEZONES = [
     { city: "Sibiu / Bucharest", tz: "Europe/Bucharest", country: "RO" },
@@ -448,6 +449,7 @@
       searchEngineIndex: 0,
       weatherVisible: true,
       weatherCity: "Sibiu",
+      weatherProxyUrl: "",
       background: {
         mode: "unsplash",
         // 'unsplash' | 'gradient' | 'custom'
@@ -1322,15 +1324,45 @@
     applyBackground();
   }
 
-  // src/weather.js
-  var weatherIconEl = document.getElementById("weather-icon");
-  var weatherTempEl = document.getElementById("weather-temp");
-  var weatherDescEl = document.getElementById("weather-desc");
-  var weatherCityEl = document.getElementById("weather-city");
-  var weatherWindEl = document.getElementById("weather-wind");
-  var weatherCityBtn = document.getElementById("weather-city-btn");
-  var weatherCityPopover = document.getElementById("weather-city-popover");
-  var weatherCityList = document.getElementById("weather-city-list");
+  // src/weather-msn.js
+  var DEFAULT_MSN_WEATHER_API_KEY = "j5i4gDqHL6nGYwx5wi5kRhXjtf2c5qgFX9fzfk0TOo";
+  function toBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 1) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  }
+  function buildMsnOverviewApiUrl(cityObj, days = 5) {
+    const url = new URL("https://api.msn.com/weather/overview");
+    url.searchParams.set("apikey", DEFAULT_MSN_WEATHER_API_KEY);
+    url.searchParams.set("ocid", "msftweather");
+    url.searchParams.set("cm", "en-us");
+    url.searchParams.set("lat", Number(cityObj?.lat ?? 45.7974).toFixed(4));
+    url.searchParams.set("lon", Number(cityObj?.lon ?? 24.1519).toFixed(4));
+    url.searchParams.set("units", "C");
+    url.searchParams.set("days", String(days));
+    url.searchParams.set("wrapodata", "false");
+    return url.toString();
+  }
+  function buildMsnWeatherUrl(cityObj) {
+    const name = cityObj?.name || "Sibiu";
+    const country = cityObj?.country || "Romania";
+    const payload = JSON.stringify({
+      l: name,
+      r: cityObj?.region || name,
+      c: country,
+      i: cityObj?.countryCode || "RO",
+      t: 102,
+      g: "en-us",
+      x: String(cityObj?.lon ?? 24.1519),
+      y: String(cityObj?.lat ?? 45.7974)
+    });
+    const loc = toBase64Utf8(payload);
+    const slug = `${name},${country}`.replace(/\s+/g, "-");
+    return `https://www.msn.com/en-us/weather/forecast/in-${slug}?loc=${encodeURIComponent(loc)}&weadegreetype=C`;
+  }
   function mapWmoCodeToRo(code) {
     if (code === 0) return { desc: "Clear", icon: "☀️" };
     if (code === 1 || code === 2) return { desc: "Partly cloudy", icon: "⛅" };
@@ -1342,55 +1374,407 @@
     if (code >= 95) return { desc: "Thunderstorm", icon: "⛈️" };
     return { desc: "Variabil", icon: "🌤️" };
   }
-  async function updateWeather() {
-    const cityObj = WEATHER_CITIES.find((c) => c.name === state.weatherCity) || WEATHER_CITIES[0];
-    weatherCityEl.textContent = cityObj.name;
-    weatherTempEl.textContent = `${cityObj.mockTemp}°C`;
-    weatherDescEl.textContent = cityObj.mockDesc;
-    weatherWindEl.textContent = `${cityObj.mockWind} km/h`;
-    weatherIconEl.textContent = cityObj.mockIcon;
-    try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${cityObj.lat}&longitude=${cityObj.lon}&current_weather=true`;
-      const response = await fetch(url);
-      if (!response.ok) return;
-      const data = await response.json();
-      if (data && data.current_weather) {
-        const temp = Math.round(data.current_weather.temperature);
-        const wind = Math.round(data.current_weather.windspeed);
-        const mapped = mapWmoCodeToRo(data.current_weather.weathercode);
-        weatherTempEl.textContent = `${temp}°C`;
-        weatherWindEl.textContent = `${wind} km/h`;
-        weatherDescEl.textContent = mapped.desc;
-        weatherIconEl.textContent = mapped.icon;
+  function mapCaptionToEmoji(caption) {
+    const text = String(caption || "");
+    if (/thunder|storm|lightning/i.test(text)) return "⛈️";
+    if (/sleet|rain and snow|wintry|freezing/i.test(text)) return "🌨️";
+    if (/snow|flurr|blizzard|ice/i.test(text)) return "❄️";
+    if (/fog|mist|haze|smoke/i.test(text)) return "🌫️";
+    if (/shower/i.test(text)) return "🌦️";
+    if (/rain|drizzle/i.test(text)) return "🌧️";
+    if (/overcast|cloudy/i.test(text)) return "☁️";
+    if (/partly|mostly sunny|mostly clear/i.test(text)) return "⛅";
+    if (/clear|sunny/i.test(text)) return "☀️";
+    return "🌤️";
+  }
+  function mapMsnSymbolToEmoji(symbol, caption = "") {
+    const match = String(symbol || "").trim().match(/^([dn])(\d)(\d)(\d)/i);
+    if (match) {
+      const isNight = match[1].toLowerCase() === "n";
+      const cloud = Number(match[2]);
+      const precipRate = Number(match[3]);
+      const precipType = Number(match[4]);
+      if (precipRate === 4 || /thunder|storm|lightning/i.test(caption)) {
+        return "⛈️";
       }
-    } catch {
+      if (precipRate > 0) {
+        if (precipType === 2) return "❄️";
+        if (precipType === 1) return "🌨️";
+        return cloud <= 2 && !isNight ? "🌦️" : "🌧️";
+      }
+      if (cloud === 6) return "🌫️";
+      if (cloud === 0) return isNight ? "🌙" : "☀️";
+      if (cloud === 1 || cloud === 5) return isNight ? "🌙" : "🌤️";
+      if (cloud === 2) return isNight ? "☁️" : "⛅";
+      if (cloud === 3) return isNight ? "☁️" : "🌥️";
+      if (cloud === 4) return "☁️";
+    }
+    return mapCaptionToEmoji(caption);
+  }
+  function formatForecastDayName(isoDate) {
+    const datePart = String(isoDate || "").slice(0, 10);
+    if (!datePart) return String(isoDate || "");
+    const dt = /* @__PURE__ */ new Date(`${datePart}T12:00:00`);
+    if (Number.isNaN(dt.getTime())) return String(isoDate || "");
+    return new Intl.DateTimeFormat("en-US", {
+      weekday: "short",
+      day: "numeric",
+      month: "short"
+    }).format(dt);
+  }
+  function parseMsnWeatherPayload(raw, cityObj) {
+    if (!raw || typeof raw !== "object") return null;
+    if (raw.current && raw.current.temp != null && Number.isFinite(Number(raw.current.temp))) {
+      const curDesc2 = String(raw.current.description || "Variable");
+      const current2 = {
+        temp: Math.round(Number(raw.current.temp)),
+        windSpeed: Math.round(Number(raw.current.windSpeed ?? 0)),
+        desc: curDesc2,
+        icon: mapMsnSymbolToEmoji(raw.current.symbol, curDesc2)
+      };
+      const dailyList = Array.isArray(raw.daily) ? raw.daily : [];
+      const daily2 = dailyList.slice(0, 5).map((d) => {
+        const desc = String(d?.description || "Variable");
+        const symbol = String(d?.symbol || "");
+        return {
+          dayName: formatForecastDayName(d?.date || ""),
+          icon: mapMsnSymbolToEmoji(symbol, desc),
+          desc,
+          max: d?.max != null && Number.isFinite(Number(d.max)) ? Math.round(Number(d.max)) : cityObj?.mockTemp ?? 0,
+          min: d?.min != null && Number.isFinite(Number(d.min)) ? Math.round(Number(d.min)) : (cityObj?.mockTemp ?? 0) - 6,
+          precip: d?.precip != null && Number.isFinite(Number(d.precip)) ? Math.round(Number(d.precip)) : 0
+        };
+      });
+      return {
+        source: "msn",
+        sourceLabel: "MSN Weather",
+        current: current2,
+        daily: daily2
+      };
+    }
+    const entry = raw?.responses?.[0] || raw?.value?.[0]?.responses?.[0];
+    const weather = entry?.weather?.[0];
+    const cur = weather?.current;
+    if (!cur || cur.temp == null || !Number.isFinite(Number(cur.temp))) {
+      return null;
+    }
+    const curDesc = String(cur.cap || cur.pvdrCap || cur.capAbbr || "Variable");
+    const current = {
+      temp: Math.round(Number(cur.temp)),
+      windSpeed: Math.round(Number(cur.windSpd ?? 0)),
+      desc: curDesc,
+      icon: mapMsnSymbolToEmoji(cur.symbol, curDesc)
+    };
+    const rawDays = Array.isArray(weather?.forecast?.days) ? weather.forecast.days : [];
+    const daily = rawDays.slice(0, 5).map((item) => {
+      const d = item?.daily || {};
+      const desc = String(d.day?.cap || d.pvdrCap || d.cap || "Variable");
+      const symbol = String(d.symbol || d.day?.symbol || "");
+      return {
+        dayName: formatForecastDayName(d.valid || ""),
+        icon: mapMsnSymbolToEmoji(symbol, desc),
+        desc,
+        max: d.tempHi != null && Number.isFinite(Number(d.tempHi)) ? Math.round(Number(d.tempHi)) : cityObj?.mockTemp ?? 0,
+        min: d.tempLo != null && Number.isFinite(Number(d.tempLo)) ? Math.round(Number(d.tempLo)) : (cityObj?.mockTemp ?? 0) - 6,
+        precip: d.precip != null && Number.isFinite(Number(d.precip)) ? Math.round(Number(d.precip)) : 0
+      };
+    });
+    return {
+      source: "msn",
+      sourceLabel: "MSN Weather",
+      current,
+      daily
+    };
+  }
+  function parseOpenMeteoPayload(data, cityObj) {
+    if (!data || typeof data !== "object") return null;
+    const hasCurrent = Boolean(data.current_weather && data.current_weather.temperature != null);
+    const hasDaily = Boolean(Array.isArray(data.daily?.time) && data.daily.time.length > 0);
+    if (!hasCurrent && !hasDaily) return null;
+    let current;
+    if (hasCurrent) {
+      const mapped = mapWmoCodeToRo(data.current_weather.weathercode);
+      current = {
+        temp: Math.round(Number(data.current_weather.temperature)),
+        windSpeed: Math.round(Number(data.current_weather.windspeed ?? 0)),
+        desc: mapped.desc,
+        icon: mapped.icon
+      };
+    } else {
+      current = {
+        temp: cityObj?.mockTemp ?? 0,
+        windSpeed: cityObj?.mockWind ?? 0,
+        desc: cityObj?.mockDesc || "Clear",
+        icon: cityObj?.mockIcon || "☀️"
+      };
+    }
+    const daily = hasDaily ? data.daily.time.slice(0, 5).map((isoDate, idx) => {
+      const mapped = mapWmoCodeToRo(data.daily.weathercode?.[idx] ?? 0);
+      return {
+        dayName: formatForecastDayName(isoDate),
+        icon: mapped.icon,
+        desc: mapped.desc,
+        max: Math.round(Number(data.daily.temperature_2m_max?.[idx] ?? cityObj?.mockTemp ?? 0)),
+        min: Math.round(Number(data.daily.temperature_2m_min?.[idx] ?? (cityObj?.mockTemp ?? 0) - 6)),
+        precip: Math.round(Number(data.daily.precipitation_probability_max?.[idx] ?? 0))
+      };
+    }) : [];
+    return {
+      source: "open-meteo",
+      sourceLabel: "Open-Meteo (fallback)",
+      current,
+      daily
+    };
+  }
+
+  // src/weather.js
+  var WEATHER_CACHE_TTL_MS = 5 * 60 * 1e3;
+  var WEATHER_PROXY_ERROR_TTL_MS = 30 * 1e3;
+  var FETCH_TIMEOUT_MS = 8e3;
+  var weatherIconEl = document.getElementById("weather-icon");
+  var weatherTempEl = document.getElementById("weather-temp");
+  var weatherDescEl = document.getElementById("weather-desc");
+  var weatherCityEl = document.getElementById("weather-city");
+  var weatherWindEl = document.getElementById("weather-wind");
+  var weatherMsnIconLink = document.getElementById("weather-msn-icon-link");
+  var weatherMsnLink = document.getElementById("weather-msn-link");
+  var weatherPopoverMsnLink = document.getElementById("weather-popover-msn-link");
+  var weatherCityBtn = document.getElementById("weather-city-btn");
+  var weatherCityPopover = document.getElementById("weather-city-popover");
+  var weatherCityList = document.getElementById("weather-city-list");
+  var weatherProxyUrlInput = document.getElementById("weather-proxy-url-input");
+  var weatherProxySaveBtn = document.getElementById("weather-proxy-save-btn");
+  var weatherProxyConfigEl = document.getElementById("weather-proxy-config");
+  var weatherSourceStatusEl = document.getElementById("weather-source-status");
+  var weatherCache = /* @__PURE__ */ new Map();
+  var inFlightRequests = /* @__PURE__ */ new Map();
+  var weatherRequestToken = 0;
+  function getSelectedWeatherCity() {
+    return WEATHER_CITIES.find((c) => c.name === state.weatherCity) || WEATHER_CITIES[0];
+  }
+  function getActiveWeatherProxyUrl() {
+    const raw = typeof state.weatherProxyUrl === "string" && state.weatherProxyUrl.trim() ? state.weatherProxyUrl.trim() : String(DEFAULT_MSN_WEATHER_PROXY_URL || "").trim();
+    return raw && isSafeLinkUrl(raw) ? raw : "";
+  }
+  function isExtensionContext() {
+    return typeof window !== "undefined" && (window.location.protocol === "chrome-extension:" || window.location.protocol === "moz-extension:");
+  }
+  function clearWeatherCache() {
+    weatherCache.clear();
+    inFlightRequests.clear();
+  }
+  function getCacheKey(cityObj) {
+    return `${cityObj.name}|${isExtensionContext() ? "ext" : "web"}|${getActiveWeatherProxyUrl()}`;
+  }
+  function getCachedWeatherForCity(cityObj) {
+    const key = getCacheKey(cityObj);
+    const entry = weatherCache.get(key);
+    if (!entry) return null;
+    if (Date.now() >= entry.expiresAt) {
+      weatherCache.delete(key);
+      return null;
+    }
+    return entry.data;
+  }
+  async function fetchJsonWithTimeout(url, timeoutMs = FETCH_TIMEOUT_MS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) return null;
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function fetchWeatherForCity(cityObj) {
+    const cached = getCachedWeatherForCity(cityObj);
+    if (cached) return cached;
+    const inExtension = isExtensionContext();
+    const proxyUrl = getActiveWeatherProxyUrl();
+    const cacheKey = getCacheKey(cityObj);
+    if (inFlightRequests.has(cacheKey)) {
+      return inFlightRequests.get(cacheKey);
+    }
+    const requestPromise = (async () => {
+      let proxyFailed = false;
+      if (proxyUrl) {
+        try {
+          const target = new URL(proxyUrl);
+          target.searchParams.set("lat", String(cityObj.lat));
+          target.searchParams.set("lon", String(cityObj.lon));
+          target.searchParams.set("units", "C");
+          target.searchParams.set("days", "5");
+          const json = await fetchJsonWithTimeout(target.toString());
+          const parsed = parseMsnWeatherPayload(json, cityObj);
+          if (parsed) {
+            weatherCache.set(cacheKey, {
+              expiresAt: Date.now() + WEATHER_CACHE_TTL_MS,
+              data: parsed
+            });
+            return parsed;
+          }
+          proxyFailed = true;
+        } catch {
+          proxyFailed = true;
+        }
+      } else if (inExtension) {
+        try {
+          const json = await fetchJsonWithTimeout(buildMsnOverviewApiUrl(cityObj, 5));
+          const parsed = parseMsnWeatherPayload(json, cityObj);
+          if (parsed) {
+            const result = { ...parsed, directMsn: true };
+            weatherCache.set(cacheKey, {
+              expiresAt: Date.now() + WEATHER_CACHE_TTL_MS,
+              data: result
+            });
+            return result;
+          }
+        } catch {
+        }
+      }
+      try {
+        const openMeteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${cityObj.lat}&longitude=${cityObj.lon}&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
+        const json = await fetchJsonWithTimeout(openMeteoUrl);
+        const parsed = parseOpenMeteoPayload(json, cityObj);
+        if (parsed) {
+          const result = { ...parsed, proxyError: proxyFailed };
+          const ttl = proxyFailed ? WEATHER_PROXY_ERROR_TTL_MS : WEATHER_CACHE_TTL_MS;
+          weatherCache.set(cacheKey, {
+            expiresAt: Date.now() + ttl,
+            data: result
+          });
+          return result;
+        }
+      } catch {
+      }
+      return null;
+    })().finally(() => {
+      inFlightRequests.delete(cacheKey);
+    });
+    inFlightRequests.set(cacheKey, requestPromise);
+    return requestPromise;
+  }
+  function getSourceStatusText(data) {
+    if (data?.source === "msn") {
+      return data.directMsn ? "Source: MSN Weather (direct)" : "Source: MSN Weather";
+    }
+    if (data?.proxyError) return "MSN proxy unreachable · Open-Meteo";
+    if (data) {
+      return isExtensionContext() ? "Source: Open-Meteo (fallback)" : "Source: Open-Meteo (set Worker URL)";
+    }
+    return "Offline (local preview)";
+  }
+  function renderCornerWeather(current, cityObj, data) {
+    if (weatherCityEl) weatherCityEl.textContent = cityObj.name;
+    if (weatherTempEl) weatherTempEl.textContent = `${current.temp}°C`;
+    if (weatherDescEl) weatherDescEl.textContent = current.desc;
+    if (weatherWindEl) weatherWindEl.textContent = `${current.windSpeed} km/h`;
+    if (weatherIconEl) weatherIconEl.textContent = current.icon;
+    if (weatherSourceStatusEl) {
+      weatherSourceStatusEl.textContent = getSourceStatusText(data);
+    }
+  }
+  async function updateWeather() {
+    weatherRequestToken += 1;
+    const token = weatherRequestToken;
+    const cityObj = getSelectedWeatherCity();
+    const msnUrl = buildMsnWeatherUrl(cityObj);
+    if (weatherMsnIconLink) weatherMsnIconLink.href = msnUrl;
+    if (weatherMsnLink) weatherMsnLink.href = msnUrl;
+    if (weatherPopoverMsnLink) weatherPopoverMsnLink.href = msnUrl;
+    if (weatherProxyUrlInput && document.activeElement !== weatherProxyUrlInput) {
+      weatherProxyUrlInput.value = state.weatherProxyUrl || "";
+    }
+    if (weatherCityList) {
+      weatherCityList.querySelectorAll("button[data-city]").forEach((btn) => {
+        const isSelected = btn.dataset.city === cityObj.name;
+        btn.className = isSelected ? "px-2.5 py-1.5 rounded-xl text-left bg-accent-500/20 text-accent-300 font-semibold transition-colors" : "px-2.5 py-1.5 rounded-xl text-left text-white/80 hover:text-white hover:bg-white/15 transition-colors";
+      });
+    }
+    const cached = getCachedWeatherForCity(cityObj);
+    if (cached?.current) {
+      renderCornerWeather(cached.current, cityObj, cached);
+    } else {
+      renderCornerWeather(
+        {
+          temp: cityObj.mockTemp,
+          desc: cityObj.mockDesc,
+          windSpeed: cityObj.mockWind,
+          icon: cityObj.mockIcon
+        },
+        cityObj,
+        null
+      );
+    }
+    const data = await fetchWeatherForCity(cityObj);
+    if (token !== weatherRequestToken) return;
+    if (data?.current) {
+      renderCornerWeather(data.current, cityObj, data);
+    } else if (weatherSourceStatusEl) {
+      weatherSourceStatusEl.textContent = getSourceStatusText(null);
     }
   }
   function initWeatherWidget() {
-    weatherCityList.innerHTML = "";
-    WEATHER_CITIES.forEach((city) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = city.name;
-      btn.className = "px-2.5 py-1.5 rounded-xl text-left text-white/80 hover:text-white hover:bg-white/15 transition-colors";
-      btn.addEventListener("click", () => {
-        state.weatherCity = city.name;
-        saveState();
-        weatherCityPopover.classList.add("hidden");
-        updateWeather();
-        renderAllWidgets();
+    if (isExtensionContext() && weatherProxyConfigEl) {
+      weatherProxyConfigEl.classList.add("hidden");
+    }
+    if (weatherCityList) {
+      weatherCityList.innerHTML = "";
+      WEATHER_CITIES.forEach((city) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.city = city.name;
+        btn.textContent = city.name;
+        btn.className = "px-2.5 py-1.5 rounded-xl text-left text-white/80 hover:text-white hover:bg-white/15 transition-colors";
+        btn.addEventListener("click", () => {
+          state.weatherCity = city.name;
+          saveState();
+          weatherCityPopover?.classList.add("hidden");
+          updateWeather();
+          renderAllWidgets();
+        });
+        weatherCityList.appendChild(btn);
       });
-      weatherCityList.appendChild(btn);
-    });
-    weatherCityBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      weatherCityPopover.classList.toggle("hidden");
-    });
-    document.addEventListener("click", (e) => {
-      if (!weatherCityPopover.contains(e.target) && e.target !== weatherCityBtn) {
-        weatherCityPopover.classList.add("hidden");
+    }
+    const saveProxyUrl = () => {
+      if (!weatherProxyUrlInput) return;
+      const trimmed = weatherProxyUrlInput.value.trim();
+      if (trimmed && !isSafeLinkUrl(trimmed)) {
+        showToast("⚠️ Enter a valid https:// Cloudflare Worker URL");
+        return;
       }
-    });
+      state.weatherProxyUrl = trimmed;
+      saveState();
+      clearWeatherCache();
+      showToast(
+        trimmed ? "✓ MSN Weather proxy URL saved" : "✓ MSN Weather proxy URL cleared (using Open-Meteo fallback)"
+      );
+      updateWeather();
+      renderAllWidgets();
+    };
+    if (weatherProxySaveBtn) {
+      weatherProxySaveBtn.addEventListener("click", saveProxyUrl);
+    }
+    if (weatherProxyUrlInput) {
+      weatherProxyUrlInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          saveProxyUrl();
+        }
+      });
+    }
+    if (weatherCityBtn && weatherCityPopover) {
+      weatherCityBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        weatherCityPopover.classList.toggle("hidden");
+      });
+      document.addEventListener("click", (e) => {
+        if (!weatherCityPopover.contains(e.target) && !weatherCityBtn.contains(e.target)) {
+          weatherCityPopover.classList.add("hidden");
+        }
+      });
+    }
     updateWeather();
   }
 
@@ -2969,9 +3353,9 @@
   }
 
   // src/widgets/forecast.js
-  var forecastCache = {};
   function buildForecastWidgetContent(widget, cardEl) {
-    const cityObj = WEATHER_CITIES.find((c) => c.name === state.weatherCity) || WEATHER_CITIES[0];
+    const cityObj = getSelectedWeatherCity();
+    const msnUrl = buildMsnWeatherUrl(cityObj);
     const actionsFrag = document.createDocumentFragment();
     const cityBadge = document.createElement("span");
     cityBadge.className = "px-2 py-0.5 rounded-lg bg-sky-400/15 text-sky-300 text-[11px] font-medium";
@@ -3014,6 +3398,22 @@
         listContainer.appendChild(row);
       });
     };
+    const footer = document.createElement("div");
+    footer.className = "mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] text-white/45";
+    const footerCityLabel = document.createElement("span");
+    footerCityLabel.className = "truncate";
+    footerCityLabel.textContent = `5-day forecast (${cityObj.name})`;
+    const sourceLink = document.createElement("a");
+    sourceLink.href = msnUrl;
+    sourceLink.target = "_blank";
+    sourceLink.rel = "noopener noreferrer";
+    sourceLink.className = "text-sky-300/85 hover:text-sky-200 transition-colors shrink-0";
+    sourceLink.textContent = "MSN Weather ↗";
+    footer.appendChild(footerCityLabel);
+    footer.appendChild(sourceLink);
+    const updateSourceLink = (data) => {
+      sourceLink.textContent = data?.source === "open-meteo" ? "Open-Meteo (fallback) · MSN ↗" : "MSN Weather ↗";
+    };
     const fallbackDays = Array.from({ length: 5 }, (_, i) => {
       const dt = /* @__PURE__ */ new Date();
       dt.setDate(dt.getDate() + i);
@@ -3032,41 +3432,20 @@
         precip: i % 2 === 0 ? 10 : 35
       };
     });
-    if (forecastCache[cityObj.name]) {
-      renderDays(forecastCache[cityObj.name]);
+    const cached = getCachedWeatherForCity(cityObj);
+    if (cached?.daily?.length) {
+      renderDays(cached.daily);
+      updateSourceLink(cached);
     } else {
       renderDays(fallbackDays);
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${cityObj.lat}&longitude=${cityObj.lon}&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
-      fetch(url).then((r) => r.ok ? r.json() : null).then((data) => {
-        if (!data?.daily?.time) return;
-        const liveDays = data.daily.time.slice(0, 5).map((isoDate, idx) => {
-          const dt = /* @__PURE__ */ new Date(`${isoDate}T12:00:00`);
-          const dayName = new Intl.DateTimeFormat("en-US", {
-            weekday: "short",
-            day: "numeric",
-            month: "short"
-          }).format(dt);
-          const mapped = mapWmoCodeToRo(data.daily.weathercode?.[idx] ?? 0);
-          return {
-            dayName,
-            icon: mapped.icon,
-            desc: mapped.desc,
-            max: Math.round(data.daily.temperature_2m_max?.[idx] ?? cityObj.mockTemp),
-            min: Math.round(data.daily.temperature_2m_min?.[idx] ?? cityObj.mockTemp - 6),
-            precip: Math.round(data.daily.precipitation_probability_max?.[idx] ?? 0)
-          };
-        });
-        forecastCache[cityObj.name] = liveDays;
-        renderDays(liveDays);
+      updateSourceLink(null);
+      fetchWeatherForCity(cityObj).then((data) => {
+        if (!cardEl.isConnected || !data?.daily?.length) return;
+        renderDays(data.daily);
+        updateSourceLink(data);
       }).catch(() => {
       });
     }
-    const footer = document.createElement("div");
-    footer.className = "mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-white/45";
-    footer.innerHTML = `
-      <span>5-day forecast (${escapeHtml(cityObj.name)})</span>
-      <span>Open-Meteo</span>
-    `;
     cardEl.appendChild(header);
     cardEl.appendChild(listContainer);
     cardEl.appendChild(footer);
@@ -4934,6 +5313,12 @@
     };
     normalized.userName = translateLegacyDefault(normalized.userName);
     normalized.weatherCity = translateLegacyDefault(normalized.weatherCity);
+    if (typeof normalized.weatherProxyUrl !== "string") {
+      normalized.weatherProxyUrl = "";
+    } else {
+      const trimmedProxy = normalized.weatherProxyUrl.trim();
+      normalized.weatherProxyUrl = trimmedProxy && isSafeLinkUrl(trimmedProxy) ? trimmedProxy : "";
+    }
     normalized.workspaces.forEach((ws) => {
       ws.name = translateLegacyDefault(ws.name);
       if (!Array.isArray(ws.widgets)) ws.widgets = [];

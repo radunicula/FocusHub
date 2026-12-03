@@ -24,8 +24,8 @@
   - Shows the week number according to the **ISO 8601** standard (`Wk`).
   - Navigate between months and highlight the current day.
 - 🌦️ **Weather & 5-day forecast**:
-  - Automatically integrates with the Open-Meteo API for the selected city (**Sibiu** by default).
-  - Uses local fallback data if there is no internet connection.
+  - Integrates with **MSN Weather** via the included Cloudflare Worker CORS proxy (`workers/msn-weather-proxy/`) for the selected city (**Sibiu** by default), with clickable links directly to each city's MSN Weather forecast page.
+  - Automatically falls back to the Open-Meteo API when no Worker URL is configured (or if unreachable) and uses local preview data when offline.
 - 🌍 **World clocks**:
   - Display the current time in multiple time zones simultaneously (Bucharest, London, New York, Tokyo, etc.).
 - ⏳ **Countdowns**:
@@ -61,6 +61,16 @@ As a static web application (HTML5, Tailwind CSS, Vanilla JavaScript), it requir
    python3 -m http.server 8000
    ```
 
+### Brave / Chrome New Tab Extension
+
+You can also load FocusHub as a New Tab replacement extension (where **MSN Weather** connects directly via extension `host_permissions` with no proxy needed):
+
+1. Build the unpacked extension folder (`extension/`):
+   ```bash
+   npm run build
+   ```
+2. Open `brave://extensions/` (or `chrome://extensions/`), enable **Developer mode**, click **Load unpacked**, and select the `extension/` folder.
+
 ## 🛠️ Development
 
 The source code lives in ES modules under `src/`. Two generated files are committed so the app runs without any build step (including when `index.html` is opened directly from disk):
@@ -95,7 +105,8 @@ src/
 ├── backup.js           # JSON export/import, bookmark import
 ├── canvas.js           # widget layout, drag, resize, link/task drag & drop
 ├── appearance.js       # background, theme, accent color, glass effect
-├── weather.js          # header weather
+├── weather.js          # header weather & shared weather cache
+├── weather-msn.js      # MSN Weather URL builder, icon mapping & payload parsers
 ├── quotes.js           # footer quotes
 └── widgets/            # one module per widget type + manager.js (render/add widgets)
 ```

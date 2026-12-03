@@ -4,8 +4,9 @@
   "private": true,
   "description": "Customizable productivity dashboard and start page",
   "scripts": {
-    "build": "npm run build:js && npm run build:css",
+    "build": "npm run build:js && npm run build:css && npm run build:extension",
     "build:js": "node scripts/build-js.mjs",
+    "build:extension": "node scripts/build-extension.mjs",
     "watch:js": "node scripts/build-js.mjs --watch",
     "build:css": "tailwindcss -i ./tailwind.input.css -o ./vendor/tailwind.css --minify",
     "watch:css": "tailwindcss -i ./tailwind.input.css -o ./vendor/tailwind.css --watch"

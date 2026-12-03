@@ -115,6 +115,13 @@ export function normalizeLoadedState(parsed) {
 
   normalized.userName = translateLegacyDefault(normalized.userName);
   normalized.weatherCity = translateLegacyDefault(normalized.weatherCity);
+  if (typeof normalized.weatherProxyUrl !== 'string') {
+    normalized.weatherProxyUrl = '';
+  } else {
+    const trimmedProxy = normalized.weatherProxyUrl.trim();
+    normalized.weatherProxyUrl =
+      trimmedProxy && isSafeLinkUrl(trimmedProxy) ? trimmedProxy : '';
+  }
 
   normalized.workspaces.forEach((ws) => {
     ws.name = translateLegacyDefault(ws.name);

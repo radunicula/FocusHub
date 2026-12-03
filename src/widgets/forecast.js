@@ -1,15 +1,17 @@
-import { WEATHER_CITIES } from '../constants.js';
-import { state } from '../state.js';
 import { escapeHtml } from '../utils.js';
 import { createWidgetHeader } from './header.js';
-import { mapWmoCodeToRo } from '../weather.js';
+import { buildMsnWeatherUrl, mapWmoCodeToRo } from '../weather-msn.js';
+import {
+  fetchWeatherForCity,
+  getCachedWeatherForCity,
+  getSelectedWeatherCity,
+} from '../weather.js';
 
-// -------------------- E. 5-DAY WEATHER FORECAST WIDGET (OPEN-METEO) --------------------
-const forecastCache = {};
+// -------------------- E. 5-DAY WEATHER FORECAST WIDGET (MSN WEATHER + FALLBACK) --------------------
 
 export function buildForecastWidgetContent(widget, cardEl) {
-  const cityObj =
-    WEATHER_CITIES.find((c) => c.name === state.weatherCity) || WEATHER_CITIES[0];
+  const cityObj = getSelectedWeatherCity();
+  const msnUrl = buildMsnWeatherUrl(cityObj);
 
   const actionsFrag = document.createDocumentFragment();
   const cityBadge = document.createElement('span');
@@ -60,7 +62,33 @@ export function buildForecastWidgetContent(widget, cardEl) {
     });
   };
 
-  // Date implicite (fallback rapid)
+  const footer = document.createElement('div');
+  footer.className =
+    'mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] text-white/45';
+
+  const footerCityLabel = document.createElement('span');
+  footerCityLabel.className = 'truncate';
+  footerCityLabel.textContent = `5-day forecast (${cityObj.name})`;
+
+  const sourceLink = document.createElement('a');
+  sourceLink.href = msnUrl;
+  sourceLink.target = '_blank';
+  sourceLink.rel = 'noopener noreferrer';
+  sourceLink.className =
+    'text-sky-300/85 hover:text-sky-200 transition-colors shrink-0';
+  sourceLink.textContent = 'MSN Weather ↗';
+
+  footer.appendChild(footerCityLabel);
+  footer.appendChild(sourceLink);
+
+  const updateSourceLink = (data) => {
+    sourceLink.textContent =
+      data?.source === 'open-meteo'
+        ? 'Open-Meteo (fallback) · MSN ↗'
+        : 'MSN Weather ↗';
+  };
+
+  // Fallback preview data while loading or offline
   const fallbackDays = Array.from({ length: 5 }, (_, i) => {
     const dt = new Date();
     dt.setDate(dt.getDate() + i);
@@ -80,45 +108,21 @@ export function buildForecastWidgetContent(widget, cardEl) {
     };
   });
 
-  if (forecastCache[cityObj.name]) {
-    renderDays(forecastCache[cityObj.name]);
+  const cached = getCachedWeatherForCity(cityObj);
+  if (cached?.daily?.length) {
+    renderDays(cached.daily);
+    updateSourceLink(cached);
   } else {
     renderDays(fallbackDays);
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${cityObj.lat}&longitude=${cityObj.lon}&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
-    fetch(url)
-      .then((r) => (r.ok ? r.json() : null))
+    updateSourceLink(null);
+    fetchWeatherForCity(cityObj)
       .then((data) => {
-        if (!data?.daily?.time) return;
-        const liveDays = data.daily.time.slice(0, 5).map((isoDate, idx) => {
-          const dt = new Date(`${isoDate}T12:00:00`);
-          const dayName = new Intl.DateTimeFormat('en-US', {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-          }).format(dt);
-          const mapped = mapWmoCodeToRo(data.daily.weathercode?.[idx] ?? 0);
-          return {
-            dayName,
-            icon: mapped.icon,
-            desc: mapped.desc,
-            max: Math.round(data.daily.temperature_2m_max?.[idx] ?? cityObj.mockTemp),
-            min: Math.round(data.daily.temperature_2m_min?.[idx] ?? cityObj.mockTemp - 6),
-            precip: Math.round(data.daily.precipitation_probability_max?.[idx] ?? 0),
-          };
-        });
-        forecastCache[cityObj.name] = liveDays;
-        renderDays(liveDays);
+        if (!cardEl.isConnected || !data?.daily?.length) return;
+        renderDays(data.daily);
+        updateSourceLink(data);
       })
       .catch(() => {});
   }
-
-  const footer = document.createElement('div');
-  footer.className =
-    'mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-white/45';
-  footer.innerHTML = `
-      <span>5-day forecast (${escapeHtml(cityObj.name)})</span>
-      <span>Open-Meteo</span>
-    `;
 
   cardEl.appendChild(header);
   cardEl.appendChild(listContainer);

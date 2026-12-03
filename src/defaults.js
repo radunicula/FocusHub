@@ -123,6 +123,7 @@ export function createDefaultState() {
     searchEngineIndex: 0,
     weatherVisible: true,
     weatherCity: 'Sibiu',
+    weatherProxyUrl: '',
     background: {
       mode: 'unsplash', // 'unsplash' | 'gradient' | 'custom'
       index: 0,
