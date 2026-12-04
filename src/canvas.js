@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { getActiveWorkspace, saveState, state } from './state.js';
 import { renderAllWidgets } from './widgets/manager.js';
 
@@ -181,15 +182,18 @@ export function autoArrangeWidgets(shouldSave = true) {
 
   const gap = canvasWidth < 700 ? 14 : 20;
   const maxCols =
-    canvasWidth >= 2200 ? 5 :
-    canvasWidth >= 1680 ? 4 :
-    canvasWidth >= 1100 ? 3 :
-    canvasWidth >= 700 ? 2 : 1;
+    canvasWidth >= 2200
+      ? 5
+      : canvasWidth >= 1680
+        ? 4
+        : canvasWidth >= 1100
+          ? 3
+          : canvasWidth >= 700
+            ? 2
+            : 1;
   const cols = Math.min(maxCols, visibleWidgets.length);
   const maxColWidth =
-    cols === 1
-      ? canvasWidth
-      : Math.min(580, Math.floor((canvasWidth - gap * (cols - 1)) / cols));
+    cols === 1 ? canvasWidth : Math.min(580, Math.floor((canvasWidth - gap * (cols - 1)) / cols));
   const colWidth = Math.max(Math.min(260, canvasWidth), maxColWidth);
   const totalGridWidth = cols * colWidth + (cols - 1) * gap;
   const startX = Math.max(0, Math.floor((canvasWidth - totalGridWidth) / 2));
@@ -314,12 +318,10 @@ export function applyLockLayoutState() {
   const label = document.getElementById('lock-layout-label');
   if (btn) {
     btn.classList.toggle('is-locked', locked);
-    btn.title = locked
-      ? 'Layout is locked (click to unlock dragging & resizing)'
-      : 'Lock widget positions and sizes';
+    btn.title = t('header.lockTitle');
   }
   if (icon) icon.textContent = locked ? '🔒' : '🔓';
-  if (label) label.textContent = locked ? 'Locked' : 'Lock';
+  if (label) label.textContent = locked ? t('header.unlock') : t('header.lock');
 }
 
 export function attachDragBehavior(widget, cardEl, handleEl) {

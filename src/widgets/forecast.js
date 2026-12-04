@@ -15,8 +15,7 @@ export function buildForecastWidgetContent(widget, cardEl) {
 
   const actionsFrag = document.createDocumentFragment();
   const cityBadge = document.createElement('span');
-  cityBadge.className =
-    'px-2 py-0.5 rounded-lg bg-sky-400/15 text-sky-300 text-[11px] font-medium';
+  cityBadge.className = 'px-2 py-0.5 rounded-lg bg-sky-400/15 text-sky-300 text-[11px] font-medium';
   cityBadge.textContent = `📍 ${cityObj.name}`;
   actionsFrag.appendChild(cityBadge);
 
@@ -41,7 +40,7 @@ export function buildForecastWidgetContent(widget, cardEl) {
     days.forEach((d, idx) => {
       const row = document.createElement('div');
       row.className =
-        'flex items-center justify-between gap-2 rounded-xl bg-white/[0.045] border border-white/10 px-3 py-2 text-xs';
+        'flex items-center justify-between gap-2 rounded-xl bg-white/4.5 border border-white/10 px-3 py-2 text-xs';
       row.innerHTML = `
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="text-lg leading-none">${d.icon}</span>
@@ -72,10 +71,8 @@ export function buildForecastWidgetContent(widget, cardEl) {
 
   const sourceLink = document.createElement('a');
   sourceLink.href = msnUrl;
-  sourceLink.target = '_blank';
   sourceLink.rel = 'noopener noreferrer';
-  sourceLink.className =
-    'text-sky-300/85 hover:text-sky-200 transition-colors shrink-0';
+  sourceLink.className = 'text-sky-300/85 hover:text-sky-200 transition-colors shrink-0';
   sourceLink.textContent = 'MSN Weather ↗';
 
   footer.appendChild(footerCityLabel);
@@ -83,9 +80,7 @@ export function buildForecastWidgetContent(widget, cardEl) {
 
   const updateSourceLink = (data) => {
     sourceLink.textContent =
-      data?.source === 'open-meteo'
-        ? 'Open-Meteo (fallback) · MSN ↗'
-        : 'MSN Weather ↗';
+      data?.source === 'open-meteo' ? 'Open-Meteo (fallback) · MSN ↗' : 'MSN Weather ↗';
   };
 
   // Fallback preview data while loading or offline

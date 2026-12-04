@@ -6,6 +6,8 @@ import {
   ensureLinksSubgroups,
 } from './defaults.js';
 import { scheduleAutoSyncWrite } from './storage/autosync.js';
+import { setLang } from './i18n.js';
+import { sanitizeShortcuts } from './shortcuts.js';
 import { isSafeLinkUrl, showToast } from './utils.js';
 import { renderWorkspacesBar } from './workspaces.js';
 import { renderAllWidgets } from './widgets/manager.js';
@@ -13,10 +15,18 @@ import { renderAllWidgets } from './widgets/manager.js';
 // Undo stack
 export const undoStack = [];
 let undoToastTimer = null;
+const saveListeners = [];
+
+export function registerSaveListener(fn) {
+  if (typeof fn === 'function' && !saveListeners.includes(fn)) {
+    saveListeners.push(fn);
+  }
+}
 
 let shouldSaveMigratedState = false;
 export let lastRemovedUnsafeLinksCount = 0;
 export let state = loadState();
+setLang(state.lang);
 
 // ==========================================================================
 // 1. LOCALSTORAGE PERSISTENCE, MIGRATION & UNDO (CTRL+Z)
@@ -41,6 +51,8 @@ export function normalizeLoadedState(parsed) {
   if (!normalized.visual.accentColor || !ACCENT_PALETTES[normalized.visual.accentColor]) {
     normalized.visual.accentColor = 'emerald';
   }
+  normalized.lang = normalized.lang === 'en' ? 'en' : 'ro';
+  normalized.shortcuts = sanitizeShortcuts(normalized.shortcuts);
 
   if (!Array.isArray(normalized.workspaces) || normalized.workspaces.length === 0) {
     const existingWidgets =
@@ -62,7 +74,7 @@ export function normalizeLoadedState(parsed) {
   const legacyDefaults = {
     '🏠 Principal': '🏠 Main',
     '💼 Muncă & Dev': '💼 Work & Dev',
-    'Explorator': 'Explorer',
+    Explorator: 'Explorer',
     'Scurtături Rapide': 'Quick Links',
     'Lista de Sarcini': 'To-Do List',
     'Notițe Rapide': 'Quick Notes',
@@ -70,7 +82,7 @@ export function normalizeLoadedState(parsed) {
     'Zilnice & Organizare': 'Daily & Organization',
     'Marcaje Browser': 'Browser Bookmarks',
     'Marcaje Importate': 'Imported Bookmarks',
-    'Documentație': 'Documentation',
+    Documentație: 'Documentation',
     'Planifică prioritățile principale ale zilei': "Plan today's top priorities",
     'Trage link-urile sau sarcinile cu mouse-ul între liste': 'Drag links or tasks between lists',
     'Folosește Ctrl+K pentru căutare instantanee': 'Use Ctrl+K for instant search',
@@ -82,21 +94,21 @@ export function normalizeLoadedState(parsed) {
     'Calendar Lunar': 'Calendar',
     'Eveniment Important': 'Important Event',
     'Evenimentul Important': 'Important Event',
-    'Londra': 'London',
-    'București': 'Bucharest',
-    'Timișoara': 'Timisoara',
-    'Iași': 'Iasi',
-    'Brașov': 'Brasov',
-    'Constanța': 'Constanta',
-    'Toate': 'All',
-    'Gata': 'Completed',
-    'Azi': 'Today',
-    'Mâine': 'Tomorrow',
-    'Depășit': 'Overdue',
-    'Senin': 'Clear',
+    Londra: 'London',
+    București: 'Bucharest',
+    Timișoara: 'Timisoara',
+    Iași: 'Iasi',
+    Brașov: 'Brasov',
+    Constanța: 'Constanta',
+    Toate: 'All',
+    Gata: 'Completed',
+    Azi: 'Today',
+    Mâine: 'Tomorrow',
+    Depășit: 'Overdue',
+    Senin: 'Clear',
     'Parțial noros': 'Partly cloudy',
     'Cer variabil': 'Partly cloudy',
-    'Răcoros': 'Cool',
+    Răcoros: 'Cool',
     'Briză ușoară': 'Light breeze',
     'Lansare proiect / Concediu': 'Project launch / Vacation',
     '# Idei rapide & notițe\n- [x] Comută între **Spații de Lucru** din stânga-sus\n- [ ] Adaugă panouri noi din meniul **+ Adaugă panou** (Calendar, Prognoză 5 zile, Ceasuri, Countdown)\n- [ ] Apasă pe butonul **Markdown** din acest panou pentru previzualizare interactivă!':
@@ -119,8 +131,7 @@ export function normalizeLoadedState(parsed) {
     normalized.weatherProxyUrl = '';
   } else {
     const trimmedProxy = normalized.weatherProxyUrl.trim();
-    normalized.weatherProxyUrl =
-      trimmedProxy && isSafeLinkUrl(trimmedProxy) ? trimmedProxy : '';
+    normalized.weatherProxyUrl = trimmedProxy && isSafeLinkUrl(trimmedProxy) ? trimmedProxy : '';
   }
 
   normalized.workspaces.forEach((ws) => {
@@ -206,10 +217,22 @@ function loadState() {
   }
 }
 
-export function saveState() {
+export function saveState({ skipSync = false } = {}) {
   try {
+    if (!skipSync) {
+      state.updatedAt = Date.now();
+    }
     localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(state));
     scheduleAutoSyncWrite();
+    if (!skipSync) {
+      saveListeners.forEach((fn) => {
+        try {
+          fn(state);
+        } catch (listenerErr) {
+          console.warn('Save listener error:', listenerErr);
+        }
+      });
+    }
   } catch (err) {
     console.error('Error saving to localStorage:', err);
     showToast('⚠️ localStorage is full! Use images from your computer or download a JSON backup.');
@@ -271,14 +294,12 @@ export function performUndo() {
 }
 
 export function getActiveWorkspace() {
-  return (
-    state.workspaces.find((ws) => ws.id === state.activeWorkspaceId) ||
-    state.workspaces[0]
-  );
+  return state.workspaces.find((ws) => ws.id === state.activeWorkspaceId) || state.workspaces[0];
 }
 
 export function setState(nextState) {
   state = nextState;
+  setLang(state?.lang);
 }
 
 export function saveMigratedStateIfNeeded() {

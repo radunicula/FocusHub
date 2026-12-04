@@ -67,7 +67,9 @@ function mapCaptionToEmoji(caption) {
 }
 
 export function mapMsnSymbolToEmoji(symbol, caption = '') {
-  const match = String(symbol || '').trim().match(/^([dn])(\d)(\d)(\d)/i);
+  const match = String(symbol || '')
+    .trim()
+    .match(/^([dn])(\d)(\d)(\d)/i);
   if (match) {
     const isNight = match[1].toLowerCase() === 'n';
     const cloud = Number(match[2]);
@@ -125,9 +127,16 @@ export function parseMsnWeatherPayload(raw, cityObj) {
         dayName: formatForecastDayName(d?.date || ''),
         icon: mapMsnSymbolToEmoji(symbol, desc),
         desc,
-        max: d?.max != null && Number.isFinite(Number(d.max)) ? Math.round(Number(d.max)) : cityObj?.mockTemp ?? 0,
-        min: d?.min != null && Number.isFinite(Number(d.min)) ? Math.round(Number(d.min)) : (cityObj?.mockTemp ?? 0) - 6,
-        precip: d?.precip != null && Number.isFinite(Number(d.precip)) ? Math.round(Number(d.precip)) : 0,
+        max:
+          d?.max != null && Number.isFinite(Number(d.max))
+            ? Math.round(Number(d.max))
+            : (cityObj?.mockTemp ?? 0),
+        min:
+          d?.min != null && Number.isFinite(Number(d.min))
+            ? Math.round(Number(d.min))
+            : (cityObj?.mockTemp ?? 0) - 6,
+        precip:
+          d?.precip != null && Number.isFinite(Number(d.precip)) ? Math.round(Number(d.precip)) : 0,
       };
     });
 
@@ -164,9 +173,16 @@ export function parseMsnWeatherPayload(raw, cityObj) {
       dayName: formatForecastDayName(d.valid || ''),
       icon: mapMsnSymbolToEmoji(symbol, desc),
       desc,
-      max: d.tempHi != null && Number.isFinite(Number(d.tempHi)) ? Math.round(Number(d.tempHi)) : cityObj?.mockTemp ?? 0,
-      min: d.tempLo != null && Number.isFinite(Number(d.tempLo)) ? Math.round(Number(d.tempLo)) : (cityObj?.mockTemp ?? 0) - 6,
-      precip: d.precip != null && Number.isFinite(Number(d.precip)) ? Math.round(Number(d.precip)) : 0,
+      max:
+        d.tempHi != null && Number.isFinite(Number(d.tempHi))
+          ? Math.round(Number(d.tempHi))
+          : (cityObj?.mockTemp ?? 0),
+      min:
+        d.tempLo != null && Number.isFinite(Number(d.tempLo))
+          ? Math.round(Number(d.tempLo))
+          : (cityObj?.mockTemp ?? 0) - 6,
+      precip:
+        d.precip != null && Number.isFinite(Number(d.precip)) ? Math.round(Number(d.precip)) : 0,
     };
   });
 
@@ -210,7 +226,9 @@ export function parseOpenMeteoPayload(data, cityObj) {
           icon: mapped.icon,
           desc: mapped.desc,
           max: Math.round(Number(data.daily.temperature_2m_max?.[idx] ?? cityObj?.mockTemp ?? 0)),
-          min: Math.round(Number(data.daily.temperature_2m_min?.[idx] ?? (cityObj?.mockTemp ?? 0) - 6)),
+          min: Math.round(
+            Number(data.daily.temperature_2m_min?.[idx] ?? (cityObj?.mockTemp ?? 0) - 6)
+          ),
           precip: Math.round(Number(data.daily.precipitation_probability_max?.[idx] ?? 0)),
         };
       })

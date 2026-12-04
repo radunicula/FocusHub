@@ -6,10 +6,11 @@ export function debounce(fn, delay = 260) {
   };
 }
 
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
 export function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str || '';
-  return div.innerHTML;
+  if (str == null || str === false) return '';
+  return String(str).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
 
 let toastTimer = null;
@@ -25,7 +26,6 @@ export function showToast(message) {
     toast.classList.remove('opacity-100', 'translate-y-0');
   }, 2800);
 }
-
 
 export function normalizeUrl(rawUrl) {
   const trimmed = (rawUrl || '').trim();
@@ -51,4 +51,13 @@ export function extractDomain(url) {
   } catch {
     return 'example.com';
   }
+}
+
+// Calculate the week number according to ISO 8601 (Monday = first day)
+export function getISOWeekNumber(date) {
+  const tempDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = tempDate.getUTCDay() || 7;
+  tempDate.setUTCDate(tempDate.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(tempDate.getUTCFullYear(), 0, 1));
+  return Math.ceil(((tempDate - yearStart) / 86400000 + 1) / 7);
 }

@@ -1,4 +1,6 @@
 import { SEARCH_ENGINES } from './constants.js';
+import { t } from './i18n.js';
+import { DEFAULT_SHORTCUTS, formatShortcutDisplay, matchesShortcut } from './shortcuts.js';
 import { getActiveWorkspace, performUndo, saveState, state, undoStack } from './state.js';
 import { escapeHtml, isSafeLinkUrl, showToast } from './utils.js';
 import { renderWorkspacesBar } from './workspaces.js';
@@ -15,6 +17,14 @@ const globalSearchResults = document.getElementById('global-search-results');
 
 function getActiveSearchEngine() {
   return SEARCH_ENGINES[(state.searchEngineIndex || 0) % SEARCH_ENGINES.length];
+}
+
+function navigateToUrl(url, openInNewTab = false) {
+  if (openInNewTab) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  } else {
+    window.location.assign(url);
+  }
 }
 
 function collectSearchMatches(query) {
@@ -56,11 +66,12 @@ function collectSearchMatches(query) {
           }
         });
       } else if (w.type === 'notes' && typeof w.data?.content === 'string') {
-        if (
-          w.data.content.toLowerCase().includes(q) ||
-          w.title.toLowerCase().includes(q)
-        ) {
-          const snippet = w.data.content.replace(/[#*`>-]/g, '').trim().slice(0, 70) || 'Note';
+        if (w.data.content.toLowerCase().includes(q) || w.title.toLowerCase().includes(q)) {
+          const snippet =
+            w.data.content
+              .replace(/[#*`>-]/g, '')
+              .trim()
+              .slice(0, 70) || 'Note';
           results.push({
             kind: 'notes',
             title: `${w.title}: ${snippet}`,
@@ -135,12 +146,12 @@ function renderGlobalSearchResults() {
         m.kind === 'link'
           ? '🔗'
           : m.kind === 'todo'
-          ? '✅'
-          : m.kind === 'countdown'
-          ? '⏳'
-          : m.kind === 'snippet'
-          ? '⚡'
-          : '📝';
+            ? '✅'
+            : m.kind === 'countdown'
+              ? '⏳'
+              : m.kind === 'snippet'
+                ? '⚡'
+                : '📝';
 
       itemBtn.innerHTML = `
           <div class="min-w-0 flex-1">
@@ -148,18 +159,22 @@ function renderGlobalSearchResults() {
             <div class="text-[10px] text-white/45 truncate">${escapeHtml(m.subtitle)}</div>
           </div>
           <span class="text-[10px] text-sky-300 shrink-0">${
-            m.kind === 'link' ? 'Open ↗' : m.kind === 'snippet' ? 'Copy 📋' : 'Go to panel →'
+            m.kind === 'link'
+              ? t('search.open')
+              : m.kind === 'snippet'
+                ? t('search.copy')
+                : t('search.goToPanel')
           }</span>
         `;
 
-      itemBtn.addEventListener('click', () => {
+      itemBtn.addEventListener('click', (e) => {
         globalSearchResults.classList.add('hidden');
         globalSearchInput.value = '';
         if (m.kind === 'link') {
-          if (isSafeLinkUrl(m.url)) window.open(m.url, '_blank', 'noopener,noreferrer');
+          if (isSafeLinkUrl(m.url)) navigateToUrl(m.url, e.ctrlKey || e.metaKey);
         } else if (m.kind === 'snippet' && navigator.clipboard) {
           navigator.clipboard.writeText(m.code).then(() => {
-            showToast(`✓ Copied snippet “${m.title}”!`);
+            showToast(t('search.copiedSnippet', { title: m.title }));
           });
         } else {
           focusWidgetById(m.workspaceId, m.widgetId);
@@ -176,11 +191,13 @@ function renderGlobalSearchResults() {
   webBtn.className =
     'w-full mt-1 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/25 text-left transition-colors';
   webBtn.innerHTML = `
-      <span class="text-xs text-sky-200 truncate">🌐 Search <strong>“${escapeHtml(query)}”</strong> on ${escapeHtml(engine.name)}</span>
+      <span class="text-xs text-sky-200 truncate">🌐 ${escapeHtml(
+        t('search.webPrompt', { query, engine: engine.name })
+      )}</span>
       <span class="text-[10px] font-mono text-sky-300 shrink-0">Enter ↵</span>
     `;
-  webBtn.addEventListener('click', () => {
-    window.open(`${engine.url}${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+  webBtn.addEventListener('click', (e) => {
+    navigateToUrl(`${engine.url}${encodeURIComponent(query)}`, e.ctrlKey || e.metaKey);
     globalSearchResults.classList.add('hidden');
     globalSearchInput.value = '';
   });
@@ -210,18 +227,31 @@ function focusWidgetById(workspaceId, widgetId) {
   }
 }
 
+export function updateSearchShortcutHints() {
+  const shortcuts = state.shortcuts || DEFAULT_SHORTCUTS;
+  const searchKey = formatShortcutDisplay(shortcuts.search) || 'Ctrl+K';
+  const quickKey = formatShortcutDisplay(shortcuts.quickSearch) || '/';
+  const undoKey = formatShortcutDisplay(shortcuts.undo) || 'Ctrl+Z';
+
+  const narrowScreen = window.matchMedia && window.matchMedia('(max-width: 639px)').matches;
+  if (globalSearchInput) {
+    globalSearchInput.placeholder = narrowScreen
+      ? t('search.placeholderShort')
+      : t('search.placeholder', { shortcut: searchKey });
+  }
+  const kbdEl = document.getElementById('search-quick-kbd');
+  if (kbdEl) kbdEl.textContent = quickKey;
+  const hintEl = document.getElementById('footer-hint-text');
+  if (hintEl) hintEl.textContent = t('footer.hint', { undo: undoKey });
+}
+
 export function initGlobalSearchAndShortcuts() {
   searchEngineBtn.textContent = getActiveSearchEngine().name;
 
   // Small screens (usually touch, no keyboard shortcuts) get a shorter placeholder that fits.
   const narrowScreen = window.matchMedia('(max-width: 639px)');
-  const applySearchPlaceholder = () => {
-    globalSearchInput.placeholder = narrowScreen.matches
-      ? 'Search links, notes, web…'
-      : 'Search links, notes, or the web... (Ctrl+K)';
-  };
-  applySearchPlaceholder();
-  narrowScreen.addEventListener('change', applySearchPlaceholder);
+  updateSearchShortcutHints();
+  narrowScreen.addEventListener('change', updateSearchShortcutHints);
 
   searchEngineBtn.addEventListener('click', () => {
     state.searchEngineIndex = ((state.searchEngineIndex || 0) + 1) % SEARCH_ENGINES.length;
@@ -249,11 +279,11 @@ export function initGlobalSearchAndShortcuts() {
       const firstLink = matches.find((m) => m.kind === 'link');
       if (firstLink) {
         if (isSafeLinkUrl(firstLink.url)) {
-          window.open(firstLink.url, '_blank', 'noopener,noreferrer');
+          navigateToUrl(firstLink.url, e.ctrlKey || e.metaKey);
         }
       } else {
         const engine = getActiveSearchEngine();
-        window.open(`${engine.url}${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+        navigateToUrl(`${engine.url}${encodeURIComponent(query)}`, e.ctrlKey || e.metaKey);
       }
       globalSearchResults.classList.add('hidden');
       globalSearchInput.value = '';
@@ -265,9 +295,10 @@ export function initGlobalSearchAndShortcuts() {
     undoBtn.addEventListener('click', performUndo);
   }
 
-  // Global keyboard shortcuts: Ctrl+K, '/', and Ctrl+Z for undo
+  // Global keyboard shortcuts (configurable via state.shortcuts)
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    const shortcuts = state.shortcuts || DEFAULT_SHORTCUTS;
+    if (matchesShortcut(e, shortcuts.search)) {
       e.preventDefault();
       globalSearchInput.focus();
       globalSearchInput.select();
@@ -277,18 +308,37 @@ export function initGlobalSearchAndShortcuts() {
     const tag = (e.target.tagName || '').toLowerCase();
     const isTyping =
       tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+    if (isTyping) return;
 
-    if (!isTyping && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    if (matchesShortcut(e, shortcuts.undo)) {
       if (undoStack.length > 0) {
         e.preventDefault();
         performUndo();
-        return;
       }
+      return;
     }
 
-    if (!isTyping && e.key === '/') {
+    if (matchesShortcut(e, shortcuts.quickSearch)) {
       e.preventDefault();
       globalSearchInput.focus();
+      return;
+    }
+
+    if (matchesShortcut(e, shortcuts.toggleWidgets)) {
+      e.preventDefault();
+      document.getElementById('toggle-widgets-btn')?.click();
+      return;
+    }
+
+    if (matchesShortcut(e, shortcuts.nextBackground)) {
+      e.preventDefault();
+      document.getElementById('change-bg-btn')?.click();
+      return;
+    }
+
+    if (matchesShortcut(e, shortcuts.lockLayout)) {
+      e.preventDefault();
+      document.getElementById('lock-layout-btn')?.click();
     }
   });
 

@@ -310,10 +310,7 @@ export function initWeatherWidget() {
     });
 
     document.addEventListener('click', (e) => {
-      if (
-        !weatherCityPopover.contains(e.target) &&
-        !weatherCityBtn.contains(e.target)
-      ) {
+      if (!weatherCityPopover.contains(e.target) && !weatherCityBtn.contains(e.target)) {
         weatherCityPopover.classList.add('hidden');
       }
     });

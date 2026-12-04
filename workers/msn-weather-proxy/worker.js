@@ -1,16 +1,39 @@
-const DEFAULT_MSN_API_KEY = 'j5i4gDqHL6nGYwx5wi5kRhXjtf2c5qgFX9fzfk0TOo';
 const CACHE_TTL_SECONDS = 300;
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-};
 
-function jsonResponse(body, status = 200, extraHeaders = {}) {
+function resolveAllowedOrigin(request, env) {
+  const origin = request.headers.get('Origin');
+  if (origin === null) {
+    return { allowed: env?.ALLOW_NO_ORIGIN === 'true', origin: null };
+  }
+
+  const allowedList = String(env?.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  if (allowedList.includes(origin)) {
+    return { allowed: true, origin };
+  }
+
+  return { allowed: false, origin: null };
+}
+
+function buildCorsHeaders(allowedOrigin) {
+  if (!allowedOrigin) return {};
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    Vary: 'Origin',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+  };
+}
+
+function jsonResponse(body, status = 200, corsHeaders = {}, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...CORS_HEADERS,
+      ...corsHeaders,
       'Content-Type': 'application/json; charset=utf-8',
       ...extraHeaders,
     },
@@ -26,12 +49,39 @@ function parseCoordinate(rawValue, min, max) {
 
 export default {
   async fetch(request, env) {
+    const { allowed, origin } = resolveAllowedOrigin(request, env);
+    if (!allowed) {
+      return jsonResponse({ error: 'Origin not allowed' }, 403);
+    }
+
+    const corsHeaders = buildCorsHeaders(origin);
+
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return new Response(null, { status: 204, headers: corsHeaders });
     }
 
     if (request.method !== 'GET') {
-      return jsonResponse({ error: 'Method not allowed' }, 405);
+      return jsonResponse({ error: 'Method not allowed' }, 405, corsHeaders);
+    }
+
+    if (env?.RATE_LIMITER) {
+      const { success } = await env.RATE_LIMITER.limit({
+        key: request.headers.get('CF-Connecting-IP') || 'unknown',
+      });
+      if (!success) {
+        return jsonResponse({ error: 'Too many requests' }, 429, corsHeaders, {
+          'Retry-After': '60',
+        });
+      }
+    }
+
+    const apiKey = env?.MSN_API_KEY;
+    if (!apiKey) {
+      return jsonResponse(
+        { error: 'Worker misconfigured: MSN_API_KEY secret is not set' },
+        500,
+        corsHeaders
+      );
     }
 
     const url = new URL(request.url);
@@ -41,7 +91,8 @@ export default {
     if (lat === null || lon === null) {
       return jsonResponse(
         { error: 'Invalid or missing lat/lon query parameters.' },
-        400
+        400,
+        corsHeaders
       );
     }
 
@@ -50,11 +101,11 @@ export default {
     const days = Number.isFinite(rawDays) ? Math.min(10, Math.max(1, rawDays)) : 5;
 
     const upstreamUrl = new URL('https://api.msn.com/weather/overview');
-    upstreamUrl.searchParams.set('apikey', env?.MSN_API_KEY || DEFAULT_MSN_API_KEY);
+    upstreamUrl.searchParams.set('apikey', apiKey);
     upstreamUrl.searchParams.set('ocid', 'msftweather');
     upstreamUrl.searchParams.set('cm', 'en-us');
-    upstreamUrl.searchParams.set('lat', lat.toFixed(4));
-    upstreamUrl.searchParams.set('lon', lon.toFixed(4));
+    upstreamUrl.searchParams.set('lat', lat.toFixed(2));
+    upstreamUrl.searchParams.set('lon', lon.toFixed(2));
     upstreamUrl.searchParams.set('units', units);
     upstreamUrl.searchParams.set('days', String(days));
     upstreamUrl.searchParams.set('wrapodata', 'false');
@@ -72,9 +123,11 @@ export default {
       });
 
       if (!upstreamRes.ok) {
+        console.error(JSON.stringify({ msg: 'upstream_non_ok', status: upstreamRes.status }));
         return jsonResponse(
           { error: 'Upstream MSN Weather error', status: upstreamRes.status },
-          502
+          502,
+          corsHeaders
         );
       }
 
@@ -82,12 +135,10 @@ export default {
       const responseEntry = raw?.responses?.[0] || raw?.value?.[0]?.responses?.[0];
       const weather = responseEntry?.weather?.[0];
       const current = weather?.current;
-      const forecastDays = Array.isArray(weather?.forecast?.days)
-        ? weather.forecast.days
-        : [];
+      const forecastDays = Array.isArray(weather?.forecast?.days) ? weather.forecast.days : [];
 
       if (!current || current.temp == null) {
-        return jsonResponse({ error: 'Unexpected MSN Weather payload' }, 502);
+        return jsonResponse({ error: 'Unexpected MSN Weather payload' }, 502, corsHeaders);
       }
 
       const normalized = {
@@ -118,14 +169,14 @@ export default {
         }),
       };
 
-      return jsonResponse(normalized, 200, {
+      return jsonResponse(normalized, 200, corsHeaders, {
         'Cache-Control': `public, max-age=${CACHE_TTL_SECONDS}`,
       });
     } catch (err) {
-      return jsonResponse(
-        { error: 'Failed to fetch MSN Weather', detail: String(err?.message || err) },
-        502
+      console.error(
+        JSON.stringify({ msg: 'upstream_fetch_failed', error: String(err?.message || err) })
       );
+      return jsonResponse({ error: 'Failed to fetch MSN Weather' }, 502, corsHeaders);
     }
   },
 };

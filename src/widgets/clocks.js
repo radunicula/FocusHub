@@ -50,15 +50,15 @@ export function buildClocksWidgetContent(widget, cardEl) {
 
   const selectTz = document.createElement('select');
   selectTz.className =
-    'max-w-[7rem] rounded-lg bg-white/10 border border-white/15 px-2 py-0.5 text-[11px] text-white focus:outline-none';
+    'max-w-28 rounded-lg bg-white/10 border border-white/15 px-2 py-0.5 text-[11px] text-white focus:outline-hidden';
   selectTz.title = 'Add a time zone';
   selectTz.innerHTML =
     `<option value="" class="bg-slate-900">+ Time zone...</option>` +
     WORLD_TIMEZONES.map(
       (w) =>
         `<option value="${escapeHtml(w.tz)}|${escapeHtml(w.city)}" class="bg-slate-900">${escapeHtml(
-            w.city
-          )} (${escapeHtml(w.country)})</option>`
+          w.city
+        )} (${escapeHtml(w.country)})</option>`
     ).join('');
 
   selectTz.addEventListener('change', () => {
@@ -96,7 +96,7 @@ export function buildClocksWidgetContent(widget, cardEl) {
     const row = document.createElement('div');
     row.setAttribute('data-world-tz', clk.tz);
     row.className =
-      'group flex items-center justify-between gap-2 rounded-xl bg-white/[0.045] border border-white/10 px-3 py-2';
+      'group flex items-center justify-between gap-2 rounded-xl bg-white/4.5 border border-white/10 px-3 py-2';
     row.innerHTML = `
         <div class="min-w-0">
           <div class="text-xs font-semibold text-white truncate">${escapeHtml(clk.city)}</div>
@@ -104,7 +104,7 @@ export function buildClocksWidgetContent(widget, cardEl) {
         </div>
         <div class="flex items-center gap-2">
           <span data-tz-time class="font-mono text-sm sm:text-base font-semibold text-accent-300">00:00:00</span>
-          <button type="button" data-del-clk class="opacity-0 group-hover:opacity-100 p-0.5 rounded text-white/40 hover:text-rose-300 transition-opacity" title="Remove time zone">✕</button>
+          <button type="button" data-del-clk class="opacity-0 group-hover:opacity-100 p-0.5 rounded-sm text-white/40 hover:text-rose-300 transition-opacity" title="Remove time zone">✕</button>
         </div>
       `;
 

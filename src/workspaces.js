@@ -16,12 +16,12 @@ export function renderWorkspacesBar() {
     const isActive = ws.id === state.activeWorkspaceId;
     const tabWrap = document.createElement('div');
     tabWrap.className = `workspace-tab flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium cursor-pointer select-none ${
-        isActive ? 'active' : ''
-      }`;
+      isActive ? 'active' : ''
+    }`;
 
     const nameSpan = document.createElement('span');
     nameSpan.textContent = ws.name;
-    nameSpan.className = 'truncate max-w-[130px] rounded px-0.5 focus:outline-none';
+    nameSpan.className = 'truncate max-w-[130px] rounded-sm px-0.5 focus:outline-hidden';
     nameSpan.title = isActive
       ? 'Double-click to rename this workspace'
       : `Switch to workspace “${ws.name}”`;
@@ -75,7 +75,7 @@ export function renderWorkspacesBar() {
       const delWsBtn = document.createElement('button');
       delWsBtn.type = 'button';
       delWsBtn.className =
-        'ml-0.5 p-0.5 rounded text-white/45 hover:text-rose-300 hover:bg-white/10 transition-colors';
+        'ml-0.5 p-0.5 rounded-sm text-white/45 hover:text-rose-300 hover:bg-white/10 transition-colors';
       delWsBtn.title = 'Delete this workspace';
       delWsBtn.innerHTML = `
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -128,9 +128,7 @@ export function renderWorkspacesBar() {
                 id: `sg-${Date.now()}`,
                 title: 'General',
                 collapsed: false,
-                items: [
-                  { id: `lnk-${Date.now()}`, title: 'Google', url: 'https://google.com' },
-                ],
+                items: [{ id: `lnk-${Date.now()}`, title: 'Google', url: 'https://google.com' }],
               },
             ],
           },

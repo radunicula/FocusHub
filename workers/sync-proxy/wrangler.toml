@@ -1,0 +1,24 @@
+name = "focushub-sync"
+main = "worker.js"
+compatibility_date = "2026-12-03"
+
+[vars]
+ALLOWED_ORIGINS = "null,http://localhost:8000,http://127.0.0.1:8000,https://radunicula.github.io"
+
+[[kv_namespaces]]
+binding = "SYNC_KV"
+id = "00000000000000000000000000000000"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

@@ -59,9 +59,8 @@ export function buildNotesWidgetContent(widget, cardEl) {
 
   const textarea = document.createElement('textarea');
   textarea.className =
-    'w-full flex-1 resize-none rounded-xl bg-black/25 border border-white/10 p-3 text-xs sm:text-sm leading-relaxed text-white/95 placeholder-white/40 focus:border-amber-400/60 focus:bg-black/35 focus:outline-none custom-scrollbar select-text';
-  textarea.placeholder =
-    'Write notes or use Markdown (# Heading, **bold**, - [ ] task)...';
+    'w-full flex-1 resize-none rounded-xl bg-black/25 border border-white/10 p-3 text-xs sm:text-sm leading-relaxed text-white/95 placeholder-white/40 focus:border-amber-400/60 focus:bg-black/35 focus:outline-hidden custom-scrollbar select-text';
+  textarea.placeholder = 'Write notes or use Markdown (# Heading, **bold**, - [ ] task)...';
   textarea.value = widget.data.content || '';
 
   const mdPreview = document.createElement('div');

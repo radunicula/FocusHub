@@ -41,10 +41,22 @@
 - 🌐 **Universal search (Ctrl+K or `/`)**:
   - Instantly search all links, tasks, notes, and events in the dashboard, or search the web directly (Google, DuckDuckGo, YouTube, GitHub).
 - 💾 **Backup & Import**:
-  - Export and restore the complete state in JSON format.
+  - Export and restore the complete state in JSON format, with schema validation (`schemaVersion`), payload sanitization, and a confirmation prompt before overwriting current data.
   - **Import browser bookmarks (.html)**: automatically converts folders exported from Chrome / Firefox into link subgroups.
-- ⚡ **100% offline-first**:
-  - Tailwind CSS (precompiled into `vendor/tailwind.css`) and fonts (Inter & JetBrains Mono) are hosted locally in the project (`vendor/`), ensuring instant loading without external dependencies.
+- ⚡ **100% offline-first & installable PWA**:
+  - Tailwind CSS v4 (precompiled into `vendor/tailwind.css`) and fonts (Inter & JetBrains Mono) are hosted locally in the project (`vendor/`), ensuring instant loading without external dependencies.
+  - Includes a Web App Manifest (`manifest.webmanifest`) and a generated Service Worker (`sw.js`) so the app can be installed and works offline over `http://` / `https://` (caching the app shell, recent weather responses, and viewed background/favicon images; `file://` and the browser extension skip service worker registration).
+- 🛡️ **Content Security Policy & hardened HTML escaping**:
+  - Strict CSP in `index.html` and the extension manifest, plus full HTML attribute/text escaping (`&`, `<`, `>`, `"`, `'`) in notes and rendered widgets.
+- 🌍 **Romanian & English UI (i18n)**:
+  - Defaults to Romanian (`ro`), with instant live switching to English (`en`) in **Aspect & Preferințe**.
+- 🔥 **Habit Tracker, Pomodoro daily stats & configurable shortcuts**:
+  - Track daily habits with 7-day check grids and automatic current/best streaks (`src/widgets/habits.js`).
+  - Pomodoro timer records completed focus sessions per day with a 7-day mini bar chart (`src/pomodoro-stats.js`).
+  - Customize all 6 global keyboard shortcuts (`search`, `quickSearch`, `undo`, `toggleWidgets`, `nextBackground`, `lockLayout`) via the **Keyboard Shortcuts** modal.
+- ☁️ **Cross-device sync**:
+  - **Chrome / Brave Profile Sync** (`chrome.storage.sync`) with automatic chunking when running as the browser extension.
+  - **End-to-End Encrypted Cloud Sync** via [`workers/sync-proxy/`](./workers/sync-proxy/README.md) (Cloudflare Worker + KV): snapshots are encrypted locally with AES-256-GCM (PBKDF2-SHA256) before leaving the browser.
 
 ---
 
@@ -70,45 +82,72 @@ You can also load FocusHub as a New Tab replacement extension (where **MSN Weath
    npm run build
    ```
 2. Open `brave://extensions/` (or `chrome://extensions/`), enable **Developer mode**, click **Load unpacked**, and select the `extension/` folder.
+3. Package a Chrome Web Store `.zip` archive or bump the version across `package.json` and `extension/manifest.json`:
+   ```bash
+   npm run version:bump -- patch   # or minor / major / X.Y.Z
+   npm run package:extension       # outputs dist/focushub-extension-v<version>.zip
+   ```
 
 ## 🛠️ Development
 
-The source code lives in ES modules under `src/`. Two generated files are committed so the app runs without any build step (including when `index.html` is opened directly from disk):
+The source code lives in ES modules under `src/`. Three generated files are committed so the app runs without any build step (including when `index.html` is opened directly from disk):
 
-- `app.js` — bundle of `src/` produced by [esbuild](https://esbuild.github.io/). **Do not edit it by hand.**
-- `vendor/tailwind.css` — precompiled Tailwind CSS.
+- `app.js` — minified bundle of `src/` produced by [esbuild](https://esbuild.github.io/). **Do not edit it by hand.**
+- `vendor/tailwind.css` — precompiled Tailwind CSS v4 (configured via `@theme` and `@source` in `tailwind.input.css`).
+- `sw.js` — generated PWA Service Worker produced from `src/sw.template.js`. **Do not edit it by hand.**
 
-After changing anything in `src/` or `index.html`, rebuild:
+After changing anything in `src/`, `index.html`, or `tailwind.input.css`, rebuild and verify:
 
 ```bash
 npm install
-npm run build       # build:js + build:css
-npm run watch:js    # rebuild app.js automatically while editing
-npm run watch:css   # rebuild vendor/tailwind.css automatically while editing
+npm run build              # build:js + build:css + build:sw + build:extension
+npm run build:sw           # regenerate sw.js with updated precache manifest & hash
+npm run package:extension  # build and package dist/focushub-extension-v<version>.zip
+npm run version:bump       # bump semver (patch|minor|major|X.Y.Z) and rebuild
+npm run watch:js           # rebuild app.js with inline sourcemaps while editing
+npm run watch:css     # rebuild vendor/tailwind.css automatically while editing
+npm run lint          # run ESLint
+npm run format        # format files with Prettier
+npm run format:check  # check Prettier formatting
+npm test              # run Vitest unit tests
+npm run check         # run lint, format:check, and test together
 ```
 
-Tailwind only picks up class names that appear literally in `index.html` and `src/**/*.js` (see `tailwind.config.js`), so avoid building class names dynamically (e.g. `` `bg-${color}-500` ``).
+CI (`.github/workflows/ci.yml`) runs `npm run lint`, `npm run format:check`, `npm test`, and verifies that `app.js`, `vendor/tailwind.css`, and `sw.js` are up to date with `src/`.
+
+Tailwind v4 only picks up class names that appear literally in `index.html` and `src/**/*.js` (see `@source` in `tailwind.input.css`), so avoid building class names dynamically (e.g. `` `bg-${color}-500` ``).
 
 ### Project structure
 
 ```text
 src/
 ├── main.js             # entry point: initializes all features
-├── constants.js        # storage keys, backgrounds, palettes, cities, quotes
+├── constants.js        # app version, storage keys, backgrounds, palettes, cities, quotes
 ├── defaults.js         # default workspaces and widgets
-├── state.js            # persistence, migrations, undo (Ctrl+Z)
-├── utils.js            # escaping, URL helpers, toasts, debounce
-├── storage/            # IndexedDB backgrounds, auto-sync to a file
+├── i18n.js             # Romanian (default) & English translations and DOM translator
+├── state.js            # persistence, migrations, undo (Ctrl+Z), sync save hooks
+├── utils.js            # escaping, URL helpers, toasts, debounce, ISO week number
+├── habits-utils.js     # date keys, 7-day windows, streak calculation
+├── pomodoro-stats.js   # daily Pomodoro session aggregation & 30-day pruning
+├── shortcuts.js        # shortcut normalization, matching, and sanitization
+├── shortcuts-ui.js     # keyboard shortcut configuration modal
+├── storage/            # IndexedDB, local auto-sync, E2E crypto, Chrome Sync & Cloud Sync
 ├── workspaces.js       # workspace tabs
 ├── clock.js            # clock, date, greeting
-├── search.js           # global search (Ctrl+K or /)
-├── backup.js           # JSON export/import, bookmark import
+├── search.js           # global search (Ctrl+K or /) & configurable shortcuts
+├── backup.js           # JSON export/import, bookmark import, sync wiring
+├── backup-schema.js    # backup JSON schema validation and sanitization
+├── bookmarks.js        # Netscape bookmarks HTML parser
 ├── canvas.js           # widget layout, drag, resize, link/task drag & drop
-├── appearance.js       # background, theme, accent color, glass effect
+├── appearance.js       # background, theme, language, accent color, glass effect
 ├── weather.js          # header weather & shared weather cache
 ├── weather-msn.js      # MSN Weather URL builder, icon mapping & payload parsers
+├── pwa.js              # service worker registration for http(s) origins
+├── sw.template.js      # service worker template compiled into sw.js
 ├── quotes.js           # footer quotes
-└── widgets/            # one module per widget type + manager.js (render/add widgets)
+└── widgets/            # one module per widget type (incl. habits.js) + manager.js
 ```
+
+Cloudflare Workers live under `workers/msn-weather-proxy/` and `workers/sync-proxy/`.
 
 Imported ES module bindings are read-only, so shared mutable values are changed through setters exported by their owning module (e.g. `setState()` in `state.js`).

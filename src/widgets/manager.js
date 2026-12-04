@@ -1,4 +1,5 @@
 import { getActiveWorkspace, saveState, state } from '../state.js';
+import { t } from '../i18n.js';
 import { showToast } from '../utils.js';
 import { backupPopover } from '../backup.js';
 import {
@@ -30,6 +31,7 @@ import { buildCountdownWidgetContent } from './countdown.js';
 import { buildSnippetsWidgetContent } from './snippets.js';
 import { buildPomodoroWidgetContent } from './pomodoro.js';
 import { buildConvertersWidgetContent } from './converters.js';
+import { buildHabitsWidgetContent } from './habits.js';
 import { showWidgetsIfHidden } from '../appearance.js';
 
 // -------------------- COMPLETE CANVAS RENDERING & PANEL MANAGER --------------------
@@ -44,6 +46,7 @@ function getWidgetTypeBadge(type) {
   if (type === 'snippets') return '⚡';
   if (type === 'pomodoro') return '🍅';
   if (type === 'converters') return '🧮';
+  if (type === 'habits') return '🔥';
   return '📦';
 }
 
@@ -99,6 +102,8 @@ export function renderAllWidgets() {
       handleEl = buildPomodoroWidgetContent(widget, cardEl);
     } else if (widget.type === 'converters') {
       handleEl = buildConvertersWidgetContent(widget, cardEl);
+    } else if (widget.type === 'habits') {
+      handleEl = buildHabitsWidgetContent(widget, cardEl);
     }
 
     if (handleEl) {
@@ -130,22 +135,19 @@ export function renderWidgetsManagerList() {
   const weatherRow = document.createElement('div');
   weatherRow.className =
     'flex items-center justify-between gap-2 rounded-xl bg-white/5 px-2.5 py-1.5 text-xs';
-  weatherRow.innerHTML = `
-      <span class="truncate text-white/85">☀️ Weather Widget (Corner)</span>
-    `;
+  const weatherLabel = document.createElement('span');
+  weatherLabel.className = 'truncate text-white/85';
+  weatherLabel.textContent = t('manager.weatherCorner');
+  weatherRow.appendChild(weatherLabel);
   const weatherToggleBtn = document.createElement('button');
   weatherToggleBtn.type = 'button';
   weatherToggleBtn.className = `px-2 py-0.5 rounded-lg text-[11px] font-medium ${
-      state.weatherVisible
-        ? 'bg-accent-500/20 text-accent-300'
-        : 'bg-white/10 text-white/50'
-    }`;
-  weatherToggleBtn.textContent = state.weatherVisible ? 'Visible' : 'Hidden';
+    state.weatherVisible ? 'bg-accent-500/20 text-accent-300' : 'bg-white/10 text-white/50'
+  }`;
+  weatherToggleBtn.textContent = state.weatherVisible ? t('manager.visible') : t('manager.hidden');
   weatherToggleBtn.addEventListener('click', () => {
     state.weatherVisible = !state.weatherVisible;
-    document
-      .getElementById('widget-weather')
-      .classList.toggle('hidden', !state.weatherVisible);
+    document.getElementById('widget-weather').classList.toggle('hidden', !state.weatherVisible);
     saveState();
     renderWidgetsManagerList();
   });
@@ -169,9 +171,9 @@ export function renderWidgetsManagerList() {
     const visBtn = document.createElement('button');
     visBtn.type = 'button';
     visBtn.className = `px-2 py-0.5 rounded-lg text-[11px] font-medium ${
-        w.visible ? 'bg-accent-500/20 text-accent-300' : 'bg-white/10 text-white/50'
-      }`;
-    visBtn.textContent = w.visible ? 'Visible' : 'Hidden';
+      w.visible ? 'bg-accent-500/20 text-accent-300' : 'bg-white/10 text-white/50'
+    }`;
+    visBtn.textContent = w.visible ? t('manager.visible') : t('manager.hidden');
     visBtn.addEventListener('click', () => {
       w.visible = !w.visible;
       saveState();
@@ -381,6 +383,20 @@ function addNewWidget(type) {
         bits: 16,
       },
     };
+  } else if (type === 'habits') {
+    newWidget = {
+      id: `w-habits-${Date.now()}`,
+      type: 'habits',
+      title: t('widget.habits.name'),
+      visible: true,
+      position: computeNewWidgetPosition(360),
+      data: {
+        items: [
+          { id: `hb-${Date.now()}-1`, icon: '💧', name: '2L apă', completedDates: [] },
+          { id: `hb-${Date.now()}-2`, icon: '📖', name: 'Citit 20 min', completedDates: [] },
+        ],
+      },
+    };
   }
 
   if (!newWidget) return;
@@ -457,17 +473,12 @@ export function initMultiWidgetControls() {
   });
 
   document.addEventListener('click', (e) => {
-    if (
-      !widgetsManagerPopover.contains(e.target) &&
-      !widgetsManagerBtn.contains(e.target)
-    ) {
+    if (!widgetsManagerPopover.contains(e.target) && !widgetsManagerBtn.contains(e.target)) {
       widgetsManagerPopover.classList.add('hidden');
     }
   });
 
-  document
-    .getElementById('widget-weather')
-    .classList.toggle('hidden', !state.weatherVisible);
+  document.getElementById('widget-weather').classList.toggle('hidden', !state.weatherVisible);
 
   const activeWs = getActiveWorkspace();
   if (!activeWs.initializedLayout) {

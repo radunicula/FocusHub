@@ -1,5 +1,5 @@
 import { saveState } from '../state.js';
-import { getISOWeekNumber } from '../clock.js';
+import { getISOWeekNumber } from '../utils.js';
 import { createWidgetHeader } from './header.js';
 import { renderAllWidgets } from './manager.js';
 
@@ -92,7 +92,8 @@ export function buildCalendarWidgetContent(widget, cardEl) {
   }).format(new Date(year, month, 1));
 
   const monthTitle = document.createElement('div');
-  monthTitle.className = 'text-center text-xs sm:text-sm font-semibold capitalize text-white/90 mb-2';
+  monthTitle.className =
+    'text-center text-xs sm:text-sm font-semibold capitalize text-white/90 mb-2';
   monthTitle.textContent = monthName;
   body.appendChild(monthTitle);
 
@@ -104,8 +105,8 @@ export function buildCalendarWidgetContent(widget, cardEl) {
   headers.forEach((h, idx) => {
     const hEl = document.createElement('div');
     hEl.className = `text-[10px] font-semibold uppercase tracking-wider py-1 ${
-        idx === 0 ? 'text-accent-300/85' : idx >= 6 ? 'text-rose-300/75' : 'text-white/50'
-      }`;
+      idx === 0 ? 'text-accent-300/85' : idx >= 6 ? 'text-rose-300/75' : 'text-white/50'
+    }`;
     hEl.textContent = h;
     grid.appendChild(hEl);
   });
@@ -115,7 +116,11 @@ export function buildCalendarWidgetContent(widget, cardEl) {
   const startDate = new Date(year, month, 1 - startOffset);
 
   for (let row = 0; row < 6; row++) {
-    const rowMonday = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + row * 7);
+    const rowMonday = new Date(
+      startDate.getFullYear(),
+      startDate.getMonth(),
+      startDate.getDate() + row * 7
+    );
     const weekNum = getISOWeekNumber(rowMonday);
 
     const wkBadge = document.createElement('div');
@@ -138,14 +143,14 @@ export function buildCalendarWidgetContent(widget, cardEl) {
 
       const cell = document.createElement('div');
       cell.className = `calendar-cell ${
-          isToday
-            ? 'is-today'
-            : isCurrentMonth
+        isToday
+          ? 'is-today'
+          : isCurrentMonth
             ? col >= 5
               ? 'text-rose-200/85 hover:bg-white/10'
               : 'text-white/90 hover:bg-white/10'
             : 'text-white/25'
-        }`;
+      }`;
       cell.textContent = String(cellDate.getDate());
       grid.appendChild(cell);
     }

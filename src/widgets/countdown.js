@@ -43,8 +43,7 @@ export function buildCountdownWidgetContent(widget, cardEl) {
   );
 
   const form = document.createElement('form');
-  form.className =
-    'hidden mb-2.5 rounded-xl bg-black/40 border border-white/15 p-2.5 space-y-2';
+  form.className = 'hidden mb-2.5 rounded-xl bg-black/40 border border-white/15 p-2.5 space-y-2';
   form.innerHTML = `
       <input
         type="text"
@@ -52,14 +51,14 @@ export function buildCountdownWidgetContent(widget, cardEl) {
         required
         maxlength="48"
         placeholder="Event name (e.g., Vacation, Exam, Release)..."
-        class="w-full rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/40 focus:outline-none select-text"
+        class="w-full rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/40 focus:outline-hidden select-text"
       />
       <div class="flex items-center gap-1.5">
         <input
           type="date"
           name="evDate"
           required
-          class="flex-1 rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white focus:outline-none"
+          class="flex-1 rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white focus:outline-hidden"
         />
         <button type="submit" class="rounded-lg bg-rose-500 hover:bg-rose-400 px-2.5 py-1 text-xs font-semibold text-slate-950">Add</button>
       </div>
@@ -105,8 +104,8 @@ export function buildCountdownWidgetContent(widget, cardEl) {
       const target = new Date(`${ev.targetDate}T00:00:00`);
       const diffDays = Math.round((target - now) / 86400000);
 
-      let badgeText = '';
-      let badgeCls = '';
+      let badgeText;
+      let badgeCls;
       if (diffDays > 1) {
         badgeText = `${diffDays} days`;
         badgeCls = 'bg-accent-500/20 text-accent-300 border-accent-400/30';
@@ -123,7 +122,7 @@ export function buildCountdownWidgetContent(widget, cardEl) {
 
       const row = document.createElement('div');
       row.className =
-        'group flex items-center justify-between gap-2 rounded-xl bg-white/[0.045] border border-white/10 px-3 py-2';
+        'group flex items-center justify-between gap-2 rounded-xl bg-white/4.5 border border-white/10 px-3 py-2';
       row.innerHTML = `
           <div class="min-w-0 flex-1">
             <div class="text-xs font-semibold text-white truncate">${escapeHtml(ev.title)}</div>
@@ -131,7 +130,7 @@ export function buildCountdownWidgetContent(widget, cardEl) {
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <span class="font-mono text-xs font-semibold px-2 py-0.5 rounded-lg border ${badgeCls}">${badgeText}</span>
-            <button type="button" data-del-cd class="opacity-0 group-hover:opacity-100 p-0.5 rounded text-white/40 hover:text-rose-300 transition-opacity" title="Delete event">✕</button>
+            <button type="button" data-del-cd class="opacity-0 group-hover:opacity-100 p-0.5 rounded-sm text-white/40 hover:text-rose-300 transition-opacity" title="Delete event">✕</button>
           </div>
         `;
 

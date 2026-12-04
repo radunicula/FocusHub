@@ -1,4 +1,5 @@
 import { DEFAULT_SUBGROUPS, DEFAULT_TODOS, DEFAULT_VISUAL_SETTINGS } from './constants.js';
+import { DEFAULT_SHORTCUTS } from './shortcuts.js';
 
 export function createInitialWidgetsForMain() {
   return [
@@ -68,7 +69,11 @@ export function createInitialWorkspaces() {
                 items: [
                   { id: 'lnk-w1', title: 'GitHub', url: 'https://github.com' },
                   { id: 'lnk-w2', title: 'GitLab', url: 'https://gitlab.com' },
-                  { id: 'lnk-w3', title: 'Cloudflare Dashboard', url: 'https://dash.cloudflare.com' },
+                  {
+                    id: 'lnk-w3',
+                    title: 'Cloudflare Dashboard',
+                    url: 'https://dash.cloudflare.com',
+                  },
                 ],
               },
               {
@@ -77,7 +82,11 @@ export function createInitialWorkspaces() {
                 collapsed: false,
                 items: [
                   { id: 'lnk-w4', title: 'Tailwind CSS Docs', url: 'https://tailwindcss.com/docs' },
-                  { id: 'lnk-w5', title: 'MDN JavaScript', url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript' },
+                  {
+                    id: 'lnk-w5',
+                    title: 'MDN JavaScript',
+                    url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript',
+                  },
                 ],
               },
             ],
@@ -92,8 +101,20 @@ export function createInitialWorkspaces() {
           data: {
             filter: 'all',
             items: [
-              { id: 'td-w1', text: 'Review open pull requests', completed: false, priority: 'high', dueDate: '' },
-              { id: 'td-w2', text: 'Update technical documentation', completed: false, priority: 'normal', dueDate: '' },
+              {
+                id: 'td-w1',
+                text: 'Review open pull requests',
+                completed: false,
+                priority: 'high',
+                dueDate: '',
+              },
+              {
+                id: 'td-w2',
+                text: 'Update technical documentation',
+                completed: false,
+                priority: 'normal',
+                dueDate: '',
+              },
             ],
           },
         },
@@ -115,6 +136,7 @@ export function createInitialWorkspaces() {
 
 export function createDefaultState() {
   return {
+    lang: 'ro',
     userName: 'Explorer',
     dailyFocus: {
       text: '',
@@ -134,6 +156,8 @@ export function createDefaultState() {
     },
     layoutLocked: false,
     visual: structuredClone(DEFAULT_VISUAL_SETTINGS),
+    shortcuts: { ...DEFAULT_SHORTCUTS },
+    updatedAt: 0,
     quoteIndex: 0,
     maxZIndex: 25,
     activeWorkspaceId: 'ws-main',

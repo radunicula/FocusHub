@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { escapeHtml } from '../utils.js';
 
 // -------------------- C. QUICK NOTES WIDGET (MARKDOWN & INTERACTIVE CHECKBOXES) --------------------
@@ -12,7 +13,7 @@ function formatInlineMarkdown(text) {
   // Links [title](https://...)
   safe = safe.replace(
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+    '<a href="$2" rel="noopener noreferrer">$1</a>'
   );
   return safe;
 }
@@ -23,7 +24,7 @@ export function renderMarkdownToElement(container, rawText, onToggleCheckboxLine
   if (!text) {
     const empty = document.createElement('p');
     empty.className = 'text-white/40 italic text-xs';
-    empty.textContent = 'Empty note — click “Edit” to start writing.';
+    empty.textContent = t('notes.empty');
     container.appendChild(empty);
     return;
   }

@@ -53,8 +53,10 @@ export function buildConvertersWidgetContent(widget, cardEl) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `px-2 py-0.5 rounded-md font-mono text-[10px] ${
-            d.bits === b ? 'bg-accent-500/25 text-accent-300 font-semibold' : 'bg-white/10 text-white/60'
-          }`;
+          d.bits === b
+            ? 'bg-accent-500/25 text-accent-300 font-semibold'
+            : 'bg-white/10 text-white/60'
+        }`;
         btn.textContent = `${b}-bit`;
         btn.addEventListener('click', () => {
           d.bits = b;
@@ -93,10 +95,11 @@ export function buildConvertersWidgetContent(widget, cardEl) {
         const inp = document.createElement('input');
         inp.type = 'text';
         inp.className =
-          'flex-1 min-w-0 rounded-lg bg-black/25 border border-white/15 px-2 py-1 text-xs font-mono text-white focus:border-accent-400 focus:outline-none select-text';
+          'flex-1 min-w-0 rounded-lg bg-black/25 border border-white/15 px-2 py-1 text-xs font-mono text-white focus:border-accent-400 focus:outline-hidden select-text';
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
-        copyBtn.className = 'px-1.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] text-white/75';
+        copyBtn.className =
+          'px-1.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] text-white/75';
         copyBtn.textContent = '📋';
         copyBtn.title = `Copy ${label}`;
         copyBtn.addEventListener('click', () => {
@@ -196,7 +199,7 @@ export function buildConvertersWidgetContent(widget, cardEl) {
         inpA.step = 'any';
         inpA.value = String(initA);
         inpA.className =
-          'w-full min-w-0 rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs font-mono text-white focus:border-accent-400 focus:outline-none select-text';
+          'w-full min-w-0 rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs font-mono text-white focus:border-accent-400 focus:outline-hidden select-text';
 
         const lblA = document.createElement('span');
         lblA.className = 'text-[11px] font-mono text-accent-300 shrink-0';
@@ -209,9 +212,11 @@ export function buildConvertersWidgetContent(widget, cardEl) {
         const inpB = document.createElement('input');
         inpB.type = 'number';
         inpB.step = 'any';
-        inpB.value = Number(aToB(initA)).toFixed(4).replace(/\.?0+$/, '');
+        inpB.value = Number(aToB(initA))
+          .toFixed(4)
+          .replace(/\.?0+$/, '');
         inpB.className =
-          'w-full min-w-0 rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs font-mono text-white focus:border-accent-400 focus:outline-none select-text';
+          'w-full min-w-0 rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs font-mono text-white focus:border-accent-400 focus:outline-hidden select-text';
 
         const lblB = document.createElement('span');
         lblB.className = 'text-[11px] font-mono text-sky-300 shrink-0';
@@ -220,13 +225,17 @@ export function buildConvertersWidgetContent(widget, cardEl) {
         inpA.addEventListener('input', () => {
           const v = parseFloat(inpA.value);
           if (!Number.isNaN(v)) {
-            inpB.value = Number(aToB(v)).toFixed(4).replace(/\.?0+$/, '');
+            inpB.value = Number(aToB(v))
+              .toFixed(4)
+              .replace(/\.?0+$/, '');
           }
         });
         inpB.addEventListener('input', () => {
           const v = parseFloat(inpB.value);
           if (!Number.isNaN(v)) {
-            inpA.value = Number(bToA(v)).toFixed(4).replace(/\.?0+$/, '');
+            inpA.value = Number(bToA(v))
+              .toFixed(4)
+              .replace(/\.?0+$/, '');
           }
         });
 
@@ -240,7 +249,14 @@ export function buildConvertersWidgetContent(widget, cardEl) {
       };
 
       contentWrap.appendChild(
-        buildPairCard('Speed (Automotive)', 'km/h', 'm/s', (v) => v / 3.6, (v) => v * 3.6, 100)
+        buildPairCard(
+          'Speed (Automotive)',
+          'km/h',
+          'm/s',
+          (v) => v / 3.6,
+          (v) => v * 3.6,
+          100
+        )
       );
       contentWrap.appendChild(
         buildPairCard(
@@ -263,7 +279,14 @@ export function buildConvertersWidgetContent(widget, cardEl) {
         )
       );
       contentWrap.appendChild(
-        buildPairCard('Temperature', '°C', '°F', (c) => (c * 9) / 5 + 32, (f) => ((f - 32) * 5) / 9, 25)
+        buildPairCard(
+          'Temperature',
+          '°C',
+          '°F',
+          (c) => (c * 9) / 5 + 32,
+          (f) => ((f - 32) * 5) / 9,
+          25
+        )
       );
     }
   }

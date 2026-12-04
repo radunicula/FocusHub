@@ -9,19 +9,34 @@ import {
   writeAutoSyncFile,
 } from './storage/autosync.js';
 import {
+  initChromeSync,
+  isChromeSyncAvailable,
+  isChromeSyncEnabled,
+  pullFromChromeSync,
+  pushToChromeSync,
+  scheduleChromeSyncPush,
+  setChromeSyncEnabled,
+} from './storage/chrome-sync.js';
+import { initCloudSyncControls, scheduleCloudSyncPush } from './storage/cloud-sync.js';
+import {
   getActiveWorkspace,
   lastRemovedUnsafeLinksCount,
   normalizeLoadedState,
+  registerSaveListener,
   saveState,
   setState,
   state,
 } from './state.js';
-import { extractDomain, isSafeLinkUrl, showToast } from './utils.js';
+import { parseNetscapeBookmarksHtml } from './bookmarks.js';
+import { BACKUP_SCHEMA_VERSION, validateBackupPayload } from './backup-schema.js';
+import { applyDomTranslations, t } from './i18n.js';
+import { showToast } from './utils.js';
 import { renderWorkspacesBar } from './workspaces.js';
 import { initGreetingAndFocus } from './clock.js';
 import { widgetsManagerPopover } from './canvas.js';
 import { computeNewWidgetPosition, renderAllWidgets } from './widgets/manager.js';
 import { applyBackground, applyVisualSettings } from './appearance.js';
+import { updateSearchShortcutHints } from './search.js';
 import { updateWeather } from './weather.js';
 import { renderQuote } from './quotes.js';
 
@@ -35,66 +50,19 @@ const exportJsonBtn = document.getElementById('export-json-btn');
 const importJsonInput = document.getElementById('import-json-input');
 const importBookmarksInput = document.getElementById('import-bookmarks-input');
 
-function parseNetscapeBookmarksHtml(htmlText) {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(htmlText, 'text/html');
-  const subgroups = [];
-  const looseLinks = [];
+export function applyRestoredState(sanitized, { skipSync = false } = {}) {
+  setState(normalizeLoadedState(sanitized));
+  saveState({ skipSync });
 
-  const folders = doc.querySelectorAll('dt > h3');
-  folders.forEach((h3) => {
-    const folderTitle = (h3.textContent || '').trim() || 'Folder';
-    const parentDt = h3.parentElement;
-    const dl = parentDt?.querySelector(':scope > dl') || h3.nextElementSibling;
-    if (!dl || dl.tagName.toLowerCase() !== 'dl') return;
-
-    const directAnchors = dl.querySelectorAll(':scope > dt > a, :scope > a');
-    const items = [];
-    directAnchors.forEach((a) => {
-      const href = (a.getAttribute('href') || '').trim();
-      if (!isSafeLinkUrl(href)) return;
-      const title = (a.textContent || '').trim() || extractDomain(href);
-      items.push({
-        id: `lnk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        title: title.slice(0, 48),
-        url: href,
-      });
-    });
-
-    if (items.length > 0) {
-      subgroups.push({
-        id: `sg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        title: folderTitle.slice(0, 32),
-        collapsed: false,
-        items,
-      });
-    }
-  });
-
-  // Handle cases with no structured folders or links outside folders
-  if (subgroups.length === 0) {
-    doc.querySelectorAll('a[href]').forEach((a) => {
-      const href = (a.getAttribute('href') || '').trim();
-      if (!isSafeLinkUrl(href)) return;
-      const title = (a.textContent || '').trim() || extractDomain(href);
-      looseLinks.push({
-        id: `lnk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        title: title.slice(0, 48),
-        url: href,
-      });
-    });
-  }
-
-  if (looseLinks.length > 0) {
-    subgroups.push({
-      id: `sg-${Date.now()}-loose`,
-      title: 'Imported Bookmarks',
-      collapsed: false,
-      items: looseLinks,
-    });
-  }
-
-  return subgroups;
+  applyDomTranslations();
+  initGreetingAndFocus();
+  applyVisualSettings();
+  applyBackground();
+  updateSearchShortcutHints();
+  updateWeather();
+  renderWorkspacesBar();
+  renderAllWidgets();
+  renderQuote();
 }
 
 export function initBackupControls() {
@@ -108,6 +76,8 @@ export function initBackupControls() {
 
   exportJsonBtn.addEventListener('click', async () => {
     const exportPayload = structuredClone(state);
+    exportPayload.schemaVersion = BACKUP_SCHEMA_VERSION;
+    exportPayload.exportedAt = new Date().toISOString();
     if (exportPayload.background?.customUrl === IDB_MARKER && cachedIdbBgDataUrl) {
       exportPayload.customBgDataUrl = cachedIdbBgDataUrl;
     }
@@ -137,33 +107,38 @@ export function initBackupControls() {
     reader.onload = async (ev) => {
       try {
         const parsed = JSON.parse(String(ev.target?.result || '{}'));
-        if (parsed.customBgDataUrl && typeof parsed.customBgDataUrl === 'string') {
-          await saveCustomBgToIDB(parsed.customBgDataUrl);
-          delete parsed.customBgDataUrl;
-          if (parsed.background) parsed.background.customUrl = IDB_MARKER;
-        } else if (parsed.background?.customUrl?.startsWith('data:')) {
-          await saveCustomBgToIDB(parsed.background.customUrl);
-          parsed.background.customUrl = IDB_MARKER;
+        const result = validateBackupPayload(parsed);
+        if (!result.ok) {
+          showToast(`⚠️ ${result.error}`);
+          return;
+        }
+        if (!window.confirm(t('backup.confirmImport'))) {
+          return;
         }
 
-        setState(normalizeLoadedState(parsed));
-        saveState();
+        const sanitized = result.value;
+        if (sanitized.customBgDataUrl && typeof sanitized.customBgDataUrl === 'string') {
+          await saveCustomBgToIDB(sanitized.customBgDataUrl);
+          delete sanitized.customBgDataUrl;
+          if (sanitized.background) sanitized.background.customUrl = IDB_MARKER;
+        } else if (sanitized.background?.customUrl?.startsWith('data:')) {
+          await saveCustomBgToIDB(sanitized.background.customUrl);
+          sanitized.background.customUrl = IDB_MARKER;
+        }
 
-        initGreetingAndFocus();
-        applyVisualSettings();
-        applyBackground();
-        updateWeather();
-        renderWorkspacesBar();
-        renderAllWidgets();
-        renderQuote();
+        applyRestoredState(sanitized);
 
         backupPopover.classList.add('hidden');
+        const warningSuffix =
+          result.warnings.length > 0
+            ? ` (${result.warnings.length} warning(s): ${result.warnings.join(' ')})`
+            : '';
         if (lastRemovedUnsafeLinksCount > 0) {
           showToast(
-            `✓ Backup imported. ⚠️ ${lastRemovedUnsafeLinksCount} unsafe link(s) were skipped (only http/https allowed).`
+            `✓ Backup imported. ⚠️ ${lastRemovedUnsafeLinksCount} unsafe link(s) were skipped (only http/https allowed).${warningSuffix}`
           );
         } else {
-          showToast('✓ Backup imported and restored successfully!');
+          showToast(`✓ Backup imported and restored successfully!${warningSuffix}`);
         }
       } catch (err) {
         console.error('Invalid JSON file:', err);
@@ -210,9 +185,7 @@ export function initBackupControls() {
           saveState();
           renderAllWidgets();
           backupPopover.classList.add('hidden');
-          showToast(
-            `✓ Imported ${totalLinks} links into ${importedSubgroups.length} subgroups!`
-          );
+          showToast(`✓ Imported ${totalLinks} links into ${importedSubgroups.length} subgroups!`);
         } catch (err) {
           console.error('Error importing bookmarks:', err);
           showToast('⚠️ The bookmark file could not be read.');
@@ -235,6 +208,70 @@ export function initBackupControls() {
     }
     updateAutoSyncUI();
   });
+
+  // Cross-device sync hooks (Chrome Sync in extension + E2E Cloudflare Worker)
+  registerSaveListener(scheduleChromeSyncPush);
+  registerSaveListener(scheduleCloudSyncPush);
+
+  if (isChromeSyncAvailable()) {
+    const chromeSection = document.getElementById('chrome-sync-section');
+    const chromeToggle = document.getElementById('chrome-sync-enable-toggle');
+    const chromePushBtn = document.getElementById('chrome-sync-push-btn');
+    const chromePullBtn = document.getElementById('chrome-sync-pull-btn');
+    const chromeBadge = document.getElementById('chrome-sync-status-badge');
+
+    const updateChromeBadge = (text, active = false) => {
+      if (!chromeBadge) return;
+      chromeBadge.textContent = text;
+      chromeBadge.className = active
+        ? 'text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-emerald-500/20 text-emerald-300'
+        : 'text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-white/10 text-white/60';
+    };
+
+    if (chromeSection) chromeSection.classList.remove('hidden');
+    if (chromeToggle) {
+      chromeToggle.checked = isChromeSyncEnabled();
+      updateChromeBadge(chromeToggle.checked ? 'On' : 'Off', chromeToggle.checked);
+      chromeToggle.addEventListener('change', () => {
+        setChromeSyncEnabled(chromeToggle.checked);
+        updateChromeBadge(chromeToggle.checked ? 'On' : 'Off', chromeToggle.checked);
+        if (chromeToggle.checked) {
+          pushToChromeSync(state).catch(() => {});
+        }
+      });
+    }
+
+    chromePushBtn?.addEventListener('click', async () => {
+      const res = await pushToChromeSync(state);
+      if (res.ok) {
+        updateChromeBadge('Synced', true);
+        showToast('✓ Chrome Sync: saved!');
+      } else {
+        showToast(`⚠️ ${res.error}`);
+      }
+    });
+
+    chromePullBtn?.addEventListener('click', async () => {
+      const res = await pullFromChromeSync();
+      if (res.ok) {
+        applyRestoredState(res.state, { skipSync: true });
+        updateChromeBadge('Synced', true);
+        showToast('✓ Chrome Sync: restored!');
+      } else {
+        showToast(`⚠️ ${res.error}`);
+      }
+    });
+
+    initChromeSync(
+      () => state.updatedAt || 0,
+      (remote) => applyRestoredState(remote, { skipSync: true })
+    );
+  }
+
+  initCloudSyncControls(
+    () => state,
+    (remote) => applyRestoredState(remote, { skipSync: true })
+  );
 
   if (autoSyncConnectBtn) {
     autoSyncConnectBtn.addEventListener('click', async () => {

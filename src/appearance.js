@@ -12,8 +12,14 @@ import {
   loadCustomBgFromIDB,
   saveCustomBgToIDB,
 } from './storage/idb.js';
+import { applyLockLayoutState } from './canvas.js';
+import { updateClock } from './clock.js';
+import { applyDomTranslations, setLang, t } from './i18n.js';
+import { updateSearchShortcutHints } from './search.js';
 import { saveState, state } from './state.js';
 import { showToast } from './utils.js';
+import { updateWeather } from './weather.js';
+import { renderAllWidgets } from './widgets/manager.js';
 
 // ==========================================================================
 // 8. BACKGROUND, THEME (DARK/LIGHT), ACCENT COLOR & GLASS EFFECT
@@ -47,7 +53,7 @@ function applyWidgetsHidden() {
   const hidden = Boolean(state.widgetsHidden);
   document.body.classList.toggle('widgets-hidden', hidden);
   toggleWidgetsBtn.setAttribute('aria-pressed', String(hidden));
-  toggleWidgetsLabel.textContent = hidden ? 'Show widgets' : 'Hide widgets';
+  toggleWidgetsLabel.textContent = hidden ? t('footer.showWidgets') : t('footer.hideWidgets');
 }
 
 export function showWidgetsIfHidden() {
@@ -67,8 +73,10 @@ function renderAccentSwatches() {
     btn.type = 'button';
     btn.title = pal.label;
     btn.className = `h-6 w-6 rounded-full border-2 transition-transform ${
-        activeKey === key ? 'scale-110 border-white shadow-md' : 'border-transparent opacity-80 hover:opacity-100'
-      }`;
+      activeKey === key
+        ? 'scale-110 border-white shadow-md'
+        : 'border-transparent opacity-80 hover:opacity-100'
+    }`;
     btn.style.backgroundColor = pal.hex;
     btn.addEventListener('click', () => {
       state.visual.accentColor = key;
@@ -101,13 +109,22 @@ export function applyVisualSettings() {
   const opacityVal = (v.glassOpacity ?? 56) / 100;
   document.documentElement.style.setProperty('--overlay-dim', String((v.overlayDim ?? 22) / 100));
   document.documentElement.style.setProperty('--glass-opacity', String(opacityVal));
-  document.documentElement.style.setProperty('--glass-light-opacity', String(Math.max(0.72, opacityVal)));
+  document.documentElement.style.setProperty(
+    '--glass-light-opacity',
+    String(Math.max(0.72, opacityVal))
+  );
   document.documentElement.style.setProperty('--glass-blur', `${v.glassBlur ?? 22}px`);
   // The saturation boost fades out with the glass opacity: at 0% the panels must be truly
   // see-through, otherwise saturate() tints them noticeably over smooth gradient backgrounds.
   const saturateFactor = Math.min(1, opacityVal / 0.56);
-  document.documentElement.style.setProperty('--glass-saturate', `${Math.round(100 + 65 * saturateFactor)}%`);
-  document.documentElement.style.setProperty('--glass-saturate-pill', `${Math.round(100 + 50 * saturateFactor)}%`);
+  document.documentElement.style.setProperty(
+    '--glass-saturate',
+    `${Math.round(100 + 65 * saturateFactor)}%`
+  );
+  document.documentElement.style.setProperty(
+    '--glass-saturate-pill',
+    `${Math.round(100 + 50 * saturateFactor)}%`
+  );
 
   // Apply accent palette
   const palKey = v.accentColor && ACCENT_PALETTES[v.accentColor] ? v.accentColor : 'emerald';
@@ -122,6 +139,11 @@ export function applyVisualSettings() {
   document.body.classList.toggle('theme-light', effectiveTheme === 'light');
   document.querySelectorAll('[data-theme-option]').forEach((btn) => {
     btn.classList.toggle('active', btn.getAttribute('data-theme-option') === themeSetting);
+  });
+
+  const activeLang = state.lang === 'en' ? 'en' : 'ro';
+  document.querySelectorAll('[data-lang-option]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-lang-option') === activeLang);
   });
 
   // Update background category & daily auto-rotate controls
@@ -155,14 +177,13 @@ export function applyVisualSettings() {
 
 export function applyBackground() {
   const { mode, index, customUrl } = state.background;
-  const gradients =
-    getEffectiveTheme() === 'light' ? LIGHT_MINIMAL_GRADIENTS : MINIMAL_GRADIENTS;
+  const gradients = getEffectiveTheme() === 'light' ? LIGHT_MINIMAL_GRADIENTS : MINIMAL_GRADIENTS;
 
   if (mode === 'custom' && customUrl) {
     const effectiveUrl = customUrl === IDB_MARKER ? cachedIdbBgDataUrl : customUrl;
     if (effectiveUrl) {
-      bgModeLabel.textContent = 'Custom Image';
-      bgLocationLabel.textContent = '🖼️ Custom image';
+      bgModeLabel.textContent = t('footer.modeCustom');
+      bgLocationLabel.textContent = t('footer.customLocation');
       bgLayer.style.backgroundImage = `url('${effectiveUrl}')`;
       return;
     }
@@ -171,14 +192,14 @@ export function applyBackground() {
   if (mode === 'gradient') {
     const grad = gradients[index % gradients.length];
     bgLayer.style.backgroundImage = grad.css;
-    bgModeLabel.textContent = 'Gradient';
+    bgModeLabel.textContent = t('footer.modeGradient');
     bgLocationLabel.textContent = `✨ ${grad.location}`;
     return;
   }
 
   const list = getFilteredUnsplashBackgrounds();
   const item = list[index % list.length];
-  bgModeLabel.textContent = '4K Unsplash Photo';
+  bgModeLabel.textContent = t('footer.modeUnsplash');
   bgLocationLabel.textContent = `📍 ${item.location}`;
 
   const img = new Image();
@@ -256,9 +277,7 @@ export async function initBackgroundAndVisualSettings() {
         : getFilteredUnsplashBackgrounds();
     let nextIndex = (state.background.index + 1) % list.length;
     if (list.length > 2 && Math.random() > 0.5) {
-      const candidates = list
-        .map((_, idx) => idx)
-        .filter((idx) => idx !== state.background.index);
+      const candidates = list.map((_, idx) => idx).filter((idx) => idx !== state.background.index);
       nextIndex = candidates[Math.floor(Math.random() * candidates.length)];
     }
     state.background.index = nextIndex;
@@ -287,6 +306,23 @@ export async function initBackgroundAndVisualSettings() {
   visualSettingsBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     visualSettingsPopover.classList.toggle('hidden');
+  });
+
+  document.querySelectorAll('[data-lang-option]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chosen = btn.getAttribute('data-lang-option');
+      state.lang = setLang(chosen);
+      applyDomTranslations();
+      applyWidgetsHidden();
+      applyLockLayoutState();
+      updateClock();
+      applyVisualSettings();
+      applyBackground();
+      updateSearchShortcutHints();
+      renderAllWidgets();
+      updateWeather();
+      saveState();
+    });
   });
 
   document.querySelectorAll('[data-theme-option]').forEach((btn) => {
@@ -387,10 +423,7 @@ export async function initBackgroundAndVisualSettings() {
   });
 
   document.addEventListener('click', (e) => {
-    if (
-      !visualSettingsPopover.contains(e.target) &&
-      !visualSettingsBtn.contains(e.target)
-    ) {
+    if (!visualSettingsPopover.contains(e.target) && !visualSettingsBtn.contains(e.target)) {
       visualSettingsPopover.classList.add('hidden');
     }
   });

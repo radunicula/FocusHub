@@ -1,3 +1,5 @@
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0';
+
 export const STORAGE_KEY_V3 = 'zenith_productivity_dashboard_v3';
 export const STORAGE_KEY_V2 = 'zenith_productivity_dashboard_v2';
 export const STORAGE_KEY_V1 = 'zenith_productivity_dashboard_v1';
@@ -268,13 +270,76 @@ export const DEFAULT_MSN_WEATHER_PROXY_URL = '';
 
 // Cities available in the weather and forecast widgets (Sibiu is first and the default)
 export const WEATHER_CITIES = [
-  { name: 'Sibiu', region: 'Sibiu', lat: 45.7974, lon: 24.1519, mockTemp: 17, mockDesc: 'Clear', mockWind: 10, mockIcon: '☀️' },
-  { name: 'Bucharest', region: 'Bucharest', lat: 44.4268, lon: 26.1025, mockTemp: 21, mockDesc: 'Clear', mockWind: 11, mockIcon: '☀️' },
-  { name: 'Cluj-Napoca', region: 'Cluj', lat: 46.7712, lon: 23.6236, mockTemp: 18, mockDesc: 'Partly cloudy', mockWind: 9, mockIcon: '⛅' },
-  { name: 'Timisoara', region: 'Timis', lat: 45.7489, lon: 21.2087, mockTemp: 22, mockDesc: 'Clear', mockWind: 14, mockIcon: '☀️' },
-  { name: 'Iasi', region: 'Iasi', lat: 47.1585, lon: 27.6014, mockTemp: 19, mockDesc: 'Partly cloudy', mockWind: 12, mockIcon: '🌤️' },
-  { name: 'Brasov', region: 'Brasov', lat: 45.6427, lon: 25.5887, mockTemp: 16, mockDesc: 'Cool', mockWind: 8, mockIcon: '⛅' },
-  { name: 'Constanta', region: 'Constanta', lat: 44.1598, lon: 28.6348, mockTemp: 20, mockDesc: 'Light breeze', mockWind: 19, mockIcon: '🌤️' },
+  {
+    name: 'Sibiu',
+    region: 'Sibiu',
+    lat: 45.7974,
+    lon: 24.1519,
+    mockTemp: 17,
+    mockDesc: 'Clear',
+    mockWind: 10,
+    mockIcon: '☀️',
+  },
+  {
+    name: 'Bucharest',
+    region: 'Bucharest',
+    lat: 44.4268,
+    lon: 26.1025,
+    mockTemp: 21,
+    mockDesc: 'Clear',
+    mockWind: 11,
+    mockIcon: '☀️',
+  },
+  {
+    name: 'Cluj-Napoca',
+    region: 'Cluj',
+    lat: 46.7712,
+    lon: 23.6236,
+    mockTemp: 18,
+    mockDesc: 'Partly cloudy',
+    mockWind: 9,
+    mockIcon: '⛅',
+  },
+  {
+    name: 'Timisoara',
+    region: 'Timis',
+    lat: 45.7489,
+    lon: 21.2087,
+    mockTemp: 22,
+    mockDesc: 'Clear',
+    mockWind: 14,
+    mockIcon: '☀️',
+  },
+  {
+    name: 'Iasi',
+    region: 'Iasi',
+    lat: 47.1585,
+    lon: 27.6014,
+    mockTemp: 19,
+    mockDesc: 'Partly cloudy',
+    mockWind: 12,
+    mockIcon: '🌤️',
+  },
+  {
+    name: 'Brasov',
+    region: 'Brasov',
+    lat: 45.6427,
+    lon: 25.5887,
+    mockTemp: 16,
+    mockDesc: 'Cool',
+    mockWind: 8,
+    mockIcon: '⛅',
+  },
+  {
+    name: 'Constanta',
+    region: 'Constanta',
+    lat: 44.1598,
+    lon: 28.6348,
+    mockTemp: 20,
+    mockDesc: 'Light breeze',
+    mockWind: 19,
+    mockIcon: '🌤️',
+  },
 ];
 
 // Preset time zones for the world clocks widget
@@ -317,9 +382,27 @@ export const DEFAULT_SUBGROUPS = [
 ];
 
 export const DEFAULT_TODOS = [
-  { id: 'td-1', text: "Plan today's top priorities", completed: true, priority: 'normal', dueDate: '' },
-  { id: 'td-2', text: 'Drag links or tasks between lists', completed: false, priority: 'high', dueDate: '' },
-  { id: 'td-3', text: 'Use Ctrl+K for instant search', completed: false, priority: 'normal', dueDate: '' },
+  {
+    id: 'td-1',
+    text: "Plan today's top priorities",
+    completed: true,
+    priority: 'normal',
+    dueDate: '',
+  },
+  {
+    id: 'td-2',
+    text: 'Drag links or tasks between lists',
+    completed: false,
+    priority: 'high',
+    dueDate: '',
+  },
+  {
+    id: 'td-3',
+    text: 'Use Ctrl+K for instant search',
+    completed: false,
+    priority: 'normal',
+    dueDate: '',
+  },
 ];
 
 export const QUOTES = [
@@ -332,10 +415,10 @@ export const QUOTES = [
 ];
 
 export const DEFAULT_VISUAL_SETTINGS = {
-  overlayDim: 22,   // % background dimming
+  overlayDim: 22, // % background dimming
   glassOpacity: 56, // % panel opacity
-  glassBlur: 22,    // px panel blur
-  theme: 'dark',    // 'dark' | 'light'
+  glassBlur: 22, // px panel blur
+  theme: 'dark', // 'dark' | 'light'
   accentColor: 'emerald', // 'emerald' | 'sky' | 'violet' | 'amber' | 'rose' | 'cyan'
   sharpBgMigrated: true,
 };

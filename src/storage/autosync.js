@@ -70,14 +70,16 @@ export function updateAutoSyncUI(statusText = null) {
 
   if (autoSyncFileHandle) {
     badge.textContent = 'Linked';
-    badge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-accent-500/25 text-accent-300';
-    textEl.textContent = statusText || `Linked to “${autoSyncFileHandle.name}”. Changes auto-save here.`;
+    badge.className =
+      'text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-accent-500/25 text-accent-300';
+    textEl.textContent =
+      statusText || `Linked to “${autoSyncFileHandle.name}”. Changes auto-save here.`;
     connectBtn.innerHTML = '<span>🔄 Change File</span>';
     if (nowBtn) nowBtn.classList.remove('hidden');
     if (disconnectBtn) disconnectBtn.classList.remove('hidden');
   } else {
     badge.textContent = 'Off';
-    badge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-white/60';
+    badge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-white/10 text-white/60';
     textEl.textContent =
       statusText ||
       'Link a local .json file (e.g. in OneDrive) to auto-save every change across browsers.';
@@ -95,13 +97,19 @@ export async function writeAutoSyncFile(requestPermission = false) {
       perm = await autoSyncFileHandle.requestPermission({ mode: 'readwrite' });
     }
     if (perm !== 'granted') {
-      updateAutoSyncUI(`Linked to “${autoSyncFileHandle.name}” — click Sync to grant write access.`);
+      updateAutoSyncUI(
+        `Linked to “${autoSyncFileHandle.name}” — click Sync to grant write access.`
+      );
       return false;
     }
     const writable = await autoSyncFileHandle.createWritable();
     await writable.write(JSON.stringify(buildExportPayloadObject(), null, 2));
     await writable.close();
-    const timeStr = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const timeStr = new Date().toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
     updateAutoSyncUI(`Synced to “${autoSyncFileHandle.name}” at ${timeStr}`);
     return true;
   } catch (err) {

@@ -1,3 +1,20 @@
 name = "focushub-msn-weather"
 main = "worker.js"
-compatibility_date = "2026-01-01"
+compatibility_date = "2026-12-03"
+
+[vars]
+ALLOWED_ORIGINS = "null,http://localhost:8000,http://127.0.0.1:8000,https://radunicula.github.io"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

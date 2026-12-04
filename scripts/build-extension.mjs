@@ -26,7 +26,11 @@ const manifest = {
   chrome_url_overrides: {
     newtab: 'index.html',
   },
+  permissions: ['storage'],
   host_permissions: ['https://api.msn.com/*'],
+  content_security_policy: {
+    extension_pages: "script-src 'self'; object-src 'self'",
+  },
 };
 
 fs.writeFileSync(

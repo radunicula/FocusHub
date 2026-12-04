@@ -14,7 +14,11 @@ function localIsoDate(offsetDays = 0) {
 function formatShortDate(offsetDays) {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
-  return new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(d);
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(d);
 }
 
 function formatDueDateBadge(dueDateStr) {
@@ -67,8 +71,8 @@ export function buildTodoWidgetContent(widget, cardEl) {
     b.type = 'button';
     b.textContent = f.label;
     b.className = `todo-filter-btn px-2 py-0.5 rounded-lg transition-colors ${
-        filter === f.key ? 'active' : ''
-      }`;
+      filter === f.key ? 'active' : ''
+    }`;
     b.addEventListener('click', () => {
       widget.data.filter = f.key;
       saveState();
@@ -100,7 +104,7 @@ export function buildTodoWidgetContent(widget, cardEl) {
           name="todoText"
           maxlength="140"
           placeholder="Add a new task..."
-          class="flex-1 rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs text-white placeholder-white/45 focus:border-accent-400/70 focus:bg-black/35 focus:outline-none select-text"
+          class="flex-1 rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs text-white placeholder-white/45 focus:border-accent-400/70 focus:bg-black/35 focus:outline-hidden select-text"
         />
         <button
           type="submit"
@@ -115,7 +119,7 @@ export function buildTodoWidgetContent(widget, cardEl) {
       <div class="flex items-center gap-1.5 text-[11px]">
         <select
           name="priority"
-          class="rounded-lg bg-black/25 border border-white/10 px-2 py-0.5 text-[11px] text-white/80 focus:outline-none"
+          class="rounded-lg bg-black/25 border border-white/10 px-2 py-0.5 text-[11px] text-white/80 focus:outline-hidden"
           title="Task priority"
         >
           <option value="normal" class="bg-slate-900">⚪ Normal</option>
@@ -124,7 +128,7 @@ export function buildTodoWidgetContent(widget, cardEl) {
         </select>
         <select
           name="dueQuick"
-          class="rounded-lg bg-black/25 border border-white/10 px-2 py-0.5 text-[11px] text-white/80 focus:outline-none"
+          class="rounded-lg bg-black/25 border border-white/10 px-2 py-0.5 text-[11px] text-white/80 focus:outline-hidden"
           title="Due date (optional)"
         >
           <option value="" class="bg-slate-900">📅 No due date</option>
@@ -136,7 +140,7 @@ export function buildTodoWidgetContent(widget, cardEl) {
         <input
           type="date"
           name="dueDate"
-          class="hidden rounded-lg bg-black/25 border border-white/10 px-2 py-0.5 text-[11px] text-white/80 focus:outline-none"
+          class="hidden rounded-lg bg-black/25 border border-white/10 px-2 py-0.5 text-[11px] text-white/80 focus:outline-hidden"
           title="Due date"
         />
       </div>
@@ -186,7 +190,8 @@ export function buildTodoWidgetContent(widget, cardEl) {
   });
 
   const ul = document.createElement('ul');
-  ul.className = 'todo-list-dropzone flex-1 overflow-y-auto custom-scrollbar space-y-1.5 pr-1 rounded-xl transition-colors';
+  ul.className =
+    'todo-list-dropzone flex-1 overflow-y-auto custom-scrollbar space-y-1.5 pr-1 rounded-xl transition-colors';
 
   // Enable Drag & Drop across the entire to-do list
   ul.addEventListener('dragover', (e) => {
@@ -229,7 +234,7 @@ export function buildTodoWidgetContent(widget, cardEl) {
       const li = document.createElement('li');
       li.draggable = true;
       li.className =
-        'todo-item-row group flex items-center justify-between gap-2 rounded-xl bg-white/[0.045] hover:bg-white/[0.09] border border-white/10 px-2.5 py-1.5 transition-all animate-item';
+        'todo-item-row group flex items-center justify-between gap-2 rounded-xl bg-white/4.5 hover:bg-white/9 border border-white/10 px-2.5 py-1.5 transition-all animate-item';
 
       li.addEventListener('dragstart', (e) => {
         e.stopPropagation();
@@ -289,7 +294,8 @@ export function buildTodoWidgetContent(widget, cardEl) {
       const prioBtn = document.createElement('button');
       prioBtn.type = 'button';
       const prio = todo.priority || 'normal';
-      prioBtn.className = 'text-[10px] leading-none shrink-0 opacity-85 hover:scale-110 transition-transform';
+      prioBtn.className =
+        'text-[10px] leading-none shrink-0 opacity-85 hover:scale-110 transition-transform';
       prioBtn.title = 'Click to change priority (Normal / Urgent / Low)';
       prioBtn.textContent = prio === 'high' ? '🔴' : prio === 'low' ? '🔵' : '⚪';
       prioBtn.addEventListener('click', (e) => {
@@ -301,8 +307,8 @@ export function buildTodoWidgetContent(widget, cardEl) {
 
       const span = document.createElement('span');
       span.className = `text-xs truncate flex-1 cursor-pointer rounded px-1 -mx-0.5 transition-all ${
-          todo.completed ? 'line-through text-white/40' : 'text-white/90'
-        }`;
+        todo.completed ? 'line-through text-white/40' : 'text-white/90'
+      }`;
       span.title = 'Click to check or double-click to edit the text';
       span.textContent = todo.text;
 
@@ -369,7 +375,7 @@ export function buildTodoWidgetContent(widget, cardEl) {
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
       editBtn.className =
-        'p-0.5 rounded text-white/45 hover:text-amber-300 hover:bg-white/10 transition-all';
+        'p-0.5 rounded-sm text-white/45 hover:text-amber-300 hover:bg-white/10 transition-all';
       editBtn.title = 'Edit task';
       editBtn.innerHTML = `
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -384,7 +390,7 @@ export function buildTodoWidgetContent(widget, cardEl) {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className =
-        'p-0.5 rounded text-white/45 hover:text-rose-300 hover:bg-white/10 transition-all';
+        'p-0.5 rounded-sm text-white/45 hover:text-rose-300 hover:bg-white/10 transition-all';
       delBtn.title = 'Delete task';
       delBtn.innerHTML = `
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

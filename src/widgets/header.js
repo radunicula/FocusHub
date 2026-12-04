@@ -14,7 +14,7 @@ export function createWidgetHeader(
 
   const left = document.createElement('div');
   // Explicit min width keeps the title readable when the header actions need space.
-  left.className = 'flex items-center gap-2 min-w-[7rem] flex-1';
+  left.className = 'flex items-center gap-2 min-w-28 flex-1';
 
   const iconBox = document.createElement('div');
   iconBox.className = `flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${badgeColorClass}`;
@@ -27,7 +27,7 @@ export function createWidgetHeader(
   titleEl.contentEditable = 'true';
   titleEl.spellcheck = false;
   titleEl.className =
-    'text-xs sm:text-sm font-semibold tracking-wide text-white truncate rounded px-1 -mx-1 hover:bg-white/10 focus:bg-black/40 focus:outline-none focus:ring-1 focus:ring-accent-400/60 cursor-text transition-colors';
+    'text-xs sm:text-sm font-semibold tracking-wide text-white truncate rounded-sm px-1 -mx-1 hover:bg-white/10 focus:bg-black/40 focus:outline-hidden focus:ring-1 focus:ring-accent-400/60 cursor-text transition-colors';
   titleEl.title = 'Click to rename this panel';
   titleEl.textContent = widget.title;
 
@@ -108,7 +108,9 @@ function closeAllWidgetMenus(except = null) {
   document.querySelectorAll('.widget-menu:not(.hidden)').forEach((menu) => {
     if (menu === except) return;
     menu.classList.add('hidden');
-    menu.parentElement?.querySelector('[aria-haspopup="menu"]')?.setAttribute('aria-expanded', 'false');
+    menu.parentElement
+      ?.querySelector('[aria-haspopup="menu"]')
+      ?.setAttribute('aria-expanded', 'false');
   });
 }
 
@@ -139,7 +141,7 @@ function createWidgetMenu(items) {
     `;
 
   const menu = document.createElement('div');
-  menu.className = 'widget-menu hidden absolute right-0 top-full mt-1 z-50 min-w-[11rem] rounded-xl p-1';
+  menu.className = 'widget-menu hidden absolute right-0 top-full mt-1 z-50 min-w-44 rounded-xl p-1';
   menu.setAttribute('role', 'menu');
 
   items.forEach((item) => {

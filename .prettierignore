@@ -1,0 +1,11 @@
+app.js
+sw.js
+extension/
+vendor/
+node_modules/
+dist/
+package-lock.json
+index.html
+styles.css
+*.md
+coverage/

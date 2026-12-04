@@ -32,10 +32,10 @@ export function buildSnippetsWidgetContent(widget, cardEl) {
     'hidden mb-2.5 p-2.5 rounded-xl bg-black/25 border border-white/10 space-y-1.5';
   addForm.innerHTML = `
       <div class="flex gap-1.5">
-        <input type="text" data-field="title" placeholder="Label (e.g. Flash XCP GM27)" class="flex-1 min-w-0 rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs text-white placeholder-white/40 focus:border-accent-400 focus:outline-none select-text" required />
-        <input type="text" data-field="tag" placeholder="Tag (Git/XCP)" class="w-24 rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs text-white placeholder-white/40 focus:border-accent-400 focus:outline-none select-text" />
+        <input type="text" data-field="title" placeholder="Label (e.g. Flash XCP GM27)" class="flex-1 min-w-0 rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs text-white placeholder-white/40 focus:border-accent-400 focus:outline-hidden select-text" required />
+        <input type="text" data-field="tag" placeholder="Tag (Git/XCP)" class="w-24 rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs text-white placeholder-white/40 focus:border-accent-400 focus:outline-hidden select-text" />
       </div>
-      <textarea data-field="code" rows="2" placeholder="Command, path, or text to copy with 1 click..." class="w-full rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs font-mono text-white placeholder-white/40 focus:border-accent-400 focus:outline-none custom-scrollbar select-text" required></textarea>
+      <textarea data-field="code" rows="2" placeholder="Command, path, or text to copy with 1 click..." class="w-full rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-xs font-mono text-white placeholder-white/40 focus:border-accent-400 focus:outline-hidden custom-scrollbar select-text" required></textarea>
       <div class="flex justify-end gap-1.5">
         <button type="button" data-action="cancel" class="px-2.5 py-1 rounded-lg text-[11px] text-white/65 hover:text-white hover:bg-white/10">Cancel</button>
         <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-accent-500 hover:bg-accent-400 text-slate-950">Save</button>
@@ -79,12 +79,12 @@ export function buildSnippetsWidgetContent(widget, cardEl) {
   searchInput.type = 'text';
   searchInput.placeholder = 'Filter snippets...';
   searchInput.className =
-    'flex-1 min-w-0 rounded-xl bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/40 focus:border-accent-400 focus:outline-none select-text';
+    'flex-1 min-w-0 rounded-xl bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/40 focus:border-accent-400 focus:outline-hidden select-text';
 
   const tags = ['all', ...Array.from(new Set(widget.data.items.map((i) => i.tag || 'General')))];
   const tagSelect = document.createElement('select');
   tagSelect.className =
-    'rounded-xl bg-white/10 border border-white/15 px-2 py-1 text-[11px] text-white/85 focus:border-accent-400 focus:outline-none';
+    'rounded-xl bg-white/10 border border-white/15 px-2 py-1 text-[11px] text-white/85 focus:border-accent-400 focus:outline-hidden';
   tags.forEach((t) => {
     const opt = document.createElement('option');
     opt.value = t;
@@ -145,7 +145,7 @@ export function buildSnippetsWidgetContent(widget, cardEl) {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className =
-        'opacity-0 group-hover:opacity-100 p-0.5 rounded text-white/45 hover:text-rose-400 transition-opacity';
+        'opacity-0 group-hover:opacity-100 p-0.5 rounded-sm text-white/45 hover:text-rose-400 transition-opacity';
       delBtn.title = 'Delete snippet';
       delBtn.textContent = '✕';
       delBtn.addEventListener('click', (e) => {

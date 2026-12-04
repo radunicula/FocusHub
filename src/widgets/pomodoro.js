@@ -1,3 +1,6 @@
+import { toLocalDateKey } from '../habits-utils.js';
+import { getLocale, t } from '../i18n.js';
+import { getPomodoroStats, recordPomodoroSession } from '../pomodoro-stats.js';
 import { getActiveWorkspace, saveState } from '../state.js';
 import { showToast } from '../utils.js';
 import { createWidgetHeader } from './header.js';
@@ -42,6 +45,9 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
   }
 
   const d = widget.data;
+  if (!d.history || typeof d.history !== 'object') {
+    d.history = {};
+  }
   const getDurationSec = (m) => {
     if (m === 'short') return (d.shortMin || 5) * 60;
     if (m === 'long') return (d.longMin || 15) * 60;
@@ -61,15 +67,16 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
   );
 
   const body = document.createElement('div');
-  body.className = 'flex-1 flex flex-col justify-between gap-2.5 overflow-y-auto custom-scrollbar pr-0.5';
+  body.className =
+    'flex-1 flex flex-col justify-between gap-2.5 overflow-y-auto custom-scrollbar pr-0.5';
 
   // Mode tabs
   const modesWrap = document.createElement('div');
   modesWrap.className = 'grid grid-cols-3 gap-1 rounded-xl bg-black/25 p-1';
   const modeDefs = [
-    { id: 'focus', label: 'Focus', minKey: 'focusMin' },
-    { id: 'short', label: 'Short', minKey: 'shortMin' },
-    { id: 'long', label: 'Long', minKey: 'longMin' },
+    { id: 'focus', label: t('pomodoro.focus'), minKey: 'focusMin' },
+    { id: 'short', label: t('pomodoro.short'), minKey: 'shortMin' },
+    { id: 'long', label: t('pomodoro.long'), minKey: 'longMin' },
   ];
   const modeBtns = {};
   modeDefs.forEach((m) => {
@@ -116,13 +123,13 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
   resetBtn.type = 'button';
   resetBtn.className =
     'px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white/85 text-xs transition-colors';
-  resetBtn.textContent = '↺ Reset';
+  resetBtn.textContent = t('pomodoro.reset');
 
   const skipBtn = document.createElement('button');
   skipBtn.type = 'button';
   skipBtn.className =
     'px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white/85 text-xs transition-colors';
-  skipBtn.textContent = '⏭ Next';
+  skipBtn.textContent = t('pomodoro.next');
 
   controls.appendChild(startPauseBtn);
   controls.appendChild(resetBtn);
@@ -143,15 +150,15 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
   taskRow.className = 'space-y-1';
   const taskLabel = document.createElement('label');
   taskLabel.className = 'block text-[10px] uppercase tracking-wider text-white/50';
-  taskLabel.textContent = 'Current focus task';
+  taskLabel.textContent = t('pomodoro.currentTask');
 
   const taskSelect = document.createElement('select');
   taskSelect.className =
-    'w-full rounded-xl bg-white/10 border border-white/15 px-2.5 py-1.5 text-xs text-white/90 focus:border-accent-400 focus:outline-none';
+    'w-full rounded-xl bg-white/10 border border-white/15 px-2.5 py-1.5 text-xs text-white/90 focus:border-accent-400 focus:outline-hidden';
   const emptyOpt = document.createElement('option');
   emptyOpt.value = '';
   emptyOpt.className = 'bg-slate-900';
-  emptyOpt.textContent = '— Select an active To-Do task —';
+  emptyOpt.textContent = t('pomodoro.selectTask');
   taskSelect.appendChild(emptyOpt);
 
   openTasks.forEach((txt) => {
@@ -171,6 +178,16 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
   taskRow.appendChild(taskLabel);
   taskRow.appendChild(taskSelect);
 
+  // Daily 7-day statistics panel
+  const statsBox = document.createElement('div');
+  statsBox.className = 'rounded-xl bg-black/20 border border-white/10 px-2.5 py-2 space-y-1.5';
+  const statsSummaryEl = document.createElement('div');
+  statsSummaryEl.className = 'text-[10px] font-mono text-white/60';
+  const statsBarsEl = document.createElement('div');
+  statsBarsEl.className = 'grid grid-cols-7 gap-1.5 items-end';
+  statsBox.appendChild(statsSummaryEl);
+  statsBox.appendChild(statsBarsEl);
+
   const footer = document.createElement('div');
   footer.className =
     'pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-white/55';
@@ -178,7 +195,7 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
   const resetSessionsBtn = document.createElement('button');
   resetSessionsBtn.type = 'button';
   resetSessionsBtn.className = 'hover:text-white transition-colors';
-  resetSessionsBtn.textContent = 'Reset count';
+  resetSessionsBtn.textContent = t('pomodoro.resetCount');
   resetSessionsBtn.addEventListener('click', () => {
     d.completedSessions = 0;
     saveState();
@@ -187,6 +204,41 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
   footer.appendChild(sessionsSpan);
   footer.appendChild(resetSessionsBtn);
 
+  function renderStatsChart() {
+    const stats = getPomodoroStats(d.history, new Date(), getLocale());
+    statsSummaryEl.textContent = t('pomodoro.statsSummary', {
+      today: stats.todaySessions,
+      todayMin: stats.todayMinutes,
+      week: stats.weekSessions,
+      weekMin: stats.weekMinutes,
+    });
+    statsBarsEl.innerHTML = '';
+    const maxScale = Math.max(1, stats.maxSessions);
+    stats.days.forEach((day) => {
+      const col = document.createElement('div');
+      col.className = 'flex flex-col items-center gap-0.5';
+      col.title = `${day.dateKey}: ${day.sessions} (${day.minutes}m)`;
+
+      const track = document.createElement('div');
+      track.className = 'w-full h-10 flex items-end rounded-sm bg-white/5 overflow-hidden p-0.5';
+      const bar = document.createElement('div');
+      const pct = day.sessions > 0 ? Math.max(18, Math.round((day.sessions / maxScale) * 100)) : 6;
+      bar.className = `w-full rounded-xs transition-all ${
+        day.sessions > 0 ? 'bg-accent-400' : 'bg-white/15'
+      }`;
+      bar.style.height = `${pct}%`;
+      track.appendChild(bar);
+
+      const lbl = document.createElement('span');
+      lbl.className = 'text-[9px] font-mono text-white/45';
+      lbl.textContent = day.label;
+
+      col.appendChild(track);
+      col.appendChild(lbl);
+      statsBarsEl.appendChild(col);
+    });
+  }
+
   function updateDisplay() {
     const mins = String(Math.floor(d.remainingSec / 60)).padStart(2, '0');
     const secs = String(d.remainingSec % 60).padStart(2, '0');
@@ -194,11 +246,12 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
     const total = Math.max(1, getDurationSec(d.mode));
     const pct = Math.min(100, Math.max(0, ((total - d.remainingSec) / total) * 100));
     progressFill.style.width = `${pct}%`;
-    startPauseBtn.textContent = d.running ? '⏸ Pause' : '▶ Start';
-    sessionsSpan.textContent = `🍅 ${d.completedSessions || 0} sessions completed`;
+    startPauseBtn.textContent = d.running ? t('pomodoro.pause') : t('pomodoro.start');
+    sessionsSpan.textContent = t('pomodoro.sessions', { count: d.completedSessions || 0 });
     Object.entries(modeBtns).forEach(([id, btn]) => {
       btn.classList.toggle('active', d.mode === id);
     });
+    renderStatsChart();
   }
 
   function stopTimer() {
@@ -210,10 +263,13 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
     }
   }
 
-  function advanceMode() {
+  function advanceMode({ recordStats = false } = {}) {
     stopTimer();
     if (d.mode === 'focus') {
       d.completedSessions = (d.completedSessions || 0) + 1;
+      if (recordStats) {
+        d.history = recordPomodoroSession(d.history, toLocalDateKey(), d.focusMin || 25);
+      }
       d.mode = d.completedSessions % 4 === 0 ? 'long' : 'short';
     } else {
       d.mode = 'focus';
@@ -237,12 +293,13 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
         updateDisplay();
       } else {
         playPomodoroChime();
-        const finishedLabel = d.mode === 'focus' ? 'Focus session complete! Take a break.' : 'Break finished! Ready to focus.';
+        const finishedLabel =
+          d.mode === 'focus' ? t('pomodoro.focusDone') : t('pomodoro.breakDone');
         showToast(`🍅 ${finishedLabel}`);
         if (typeof Notification === 'function' && Notification.permission === 'granted') {
           new Notification('FocusHub Pomodoro', { body: finishedLabel });
         }
-        advanceMode();
+        advanceMode({ recordStats: true });
       }
     }, 1000);
     activePomodoroIntervals.set(widget.id, id);
@@ -269,7 +326,7 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
   });
 
   skipBtn.addEventListener('click', () => {
-    advanceMode();
+    advanceMode({ recordStats: false });
   });
 
   // Clear stale interval on re-render
@@ -280,6 +337,7 @@ export function buildPomodoroWidgetContent(widget, cardEl) {
   body.appendChild(clockBox);
   body.appendChild(controls);
   body.appendChild(taskRow);
+  body.appendChild(statsBox);
 
   cardEl.appendChild(header);
   cardEl.appendChild(body);

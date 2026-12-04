@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ro">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FocusHub — Productivity Dashboard</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="shortcut icon" href="favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b1120" />
 
   <!-- Local fonts (Inter & JetBrains Mono) — also work offline -->
   <link rel="stylesheet" href="vendor/fonts.css" />
@@ -26,7 +29,7 @@
   <!-- Toast notification (import/export/copy/errors) -->
   <div
     id="toast-notification"
-    class="pointer-events-none fixed bottom-28 left-1/2 -translate-x-1/2 z-[60] opacity-0 translate-y-2 transition-all duration-300 glass-panel px-4 py-2 rounded-2xl text-xs font-medium text-accent-300 shadow-2xl max-w-md text-center"
+    class="pointer-events-none fixed bottom-28 left-1/2 -translate-x-1/2 z-60 opacity-0 translate-y-2 transition-all duration-300 glass-panel px-4 py-2 rounded-2xl text-xs font-medium text-accent-300 shadow-2xl max-w-md text-center"
   >
     Saved successfully!
   </div>
@@ -34,21 +37,23 @@
   <!-- Undo notification after any deletion (or Ctrl+Z) -->
   <div
     id="undo-toast"
-    class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-[60] glass-panel items-center gap-3 pl-4 pr-2 py-1.5 rounded-2xl text-xs shadow-2xl"
+    class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-60 glass-panel items-center gap-3 pl-4 pr-2 py-1.5 rounded-2xl text-xs shadow-2xl"
   >
     <span id="undo-toast-msg" class="text-white/90">Item deleted</span>
     <button
       id="undo-toast-btn"
       type="button"
       class="font-semibold text-accent-300 hover:text-accent-200 bg-accent-400/15 hover:bg-accent-400/25 px-2.5 py-1 rounded-xl transition-colors"
-      title="Undo deletion (Ctrl+Z)"
+      title="Anulează ultima ștergere"
+      data-i18n="undo.btn"
+      data-i18n-title="undo.btnTitle"
     >
-      ↩ Undo
+      ↩ Anulează
     </button>
   </div>
 
   <!-- Main container -->
-  <div class="relative z-10 flex min-h-[100dvh] flex-col justify-between px-4 py-3.5 lg:px-8 lg:py-5 app-shell">
+  <div class="relative z-10 flex min-h-dvh flex-col justify-between px-4 py-3.5 lg:px-8 lg:py-5 app-shell">
 
     <!-- ==================== HEADER: Workspaces, Add Widgets, Backup & Weather ==================== -->
     <header class="relative z-40 flex flex-wrap items-center justify-between gap-2.5">
@@ -71,13 +76,15 @@
             id="add-widget-btn"
             type="button"
             class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-accent-300 hover:bg-accent-400/15 transition-all"
-            title="Add a new widget to the current workspace"
-            aria-label="Add Widget"
+            title="Adaugă un panou nou în spațiul de lucru curent"
+            aria-label="Adaugă panou"
+            data-i18n-title="header.addWidgetTitle"
+            data-i18n-aria="header.addWidget"
           >
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            <span class="hidden sm:inline">Add Widget</span>
+            <span class="hidden sm:inline" data-i18n="header.addWidget">Adaugă panou</span>
             <svg class="hidden sm:block w-3 h-3 opacity-70" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
@@ -89,43 +96,47 @@
           >
             <button type="button" data-add-type="links" class="add-widget-option">
               <span class="text-base">🔗</span>
-              <span><strong>Quick Links</strong><small>Links organized into subgroups</small></span>
+              <span><strong data-i18n="widget.links.name">Link-uri rapide</strong><small data-i18n="widget.links.desc">Link-uri organizate pe subgrupuri</small></span>
             </button>
             <button type="button" data-add-type="todo" class="add-widget-option">
               <span class="text-base">✅</span>
-              <span><strong>To-Do List</strong><small>With due dates and priorities</small></span>
+              <span><strong data-i18n="widget.todo.name">Listă To-Do</strong><small data-i18n="widget.todo.desc">Cu termene limită și priorități</small></span>
             </button>
             <button type="button" data-add-type="notes" class="add-widget-option">
               <span class="text-base">📝</span>
-              <span><strong>Note</strong><small>Free-form text with Markdown support</small></span>
+              <span><strong data-i18n="widget.notes.name">Notițe</strong><small data-i18n="widget.notes.desc">Text liber cu suport Markdown</small></span>
             </button>
             <button type="button" data-add-type="calendar" class="add-widget-option">
               <span class="text-base">📅</span>
-              <span><strong>Calendar</strong><small>Current month with week numbers</small></span>
+              <span><strong data-i18n="widget.calendar.name">Calendar</strong><small data-i18n="widget.calendar.desc">Luna curentă cu numărul săptămânii</small></span>
             </button>
             <button type="button" data-add-type="forecast" class="add-widget-option">
               <span class="text-base">🌦️</span>
-              <span><strong>5-Day Forecast</strong><small>Temperatures and chance of rain</small></span>
+              <span><strong data-i18n="widget.forecast.name">Prognoză 5 zile</strong><small data-i18n="widget.forecast.desc">Temperaturi și șanse de precipitații</small></span>
             </button>
             <button type="button" data-add-type="clocks" class="add-widget-option">
               <span class="text-base">🌍</span>
-              <span><strong>World Clocks</strong><small>Time in other time zones</small></span>
+              <span><strong data-i18n="widget.clocks.name">Ceasuri globale</strong><small data-i18n="widget.clocks.desc">Ora exactă în alte fusuri orare</small></span>
             </button>
             <button type="button" data-add-type="countdown" class="add-widget-option">
               <span class="text-base">⏳</span>
-              <span><strong>Countdown</strong><small>Days remaining until events</small></span>
+              <span><strong data-i18n="widget.countdown.name">Numărătoare inversă</strong><small data-i18n="widget.countdown.desc">Zile rămase până la evenimente</small></span>
             </button>
             <button type="button" data-add-type="snippets" class="add-widget-option">
               <span class="text-base">⚡</span>
-              <span><strong>Snippets & Commands</strong><small>1-click copy CLI, XCP, Git & templates</small></span>
+              <span><strong data-i18n="widget.snippets.name">Snippet-uri & Comenzi</strong><small data-i18n="widget.snippets.desc">Copiere cu 1 click pentru CLI, Git & șabloane</small></span>
             </button>
             <button type="button" data-add-type="pomodoro" class="add-widget-option">
               <span class="text-base">🍅</span>
-              <span><strong>Pomodoro Timer</strong><small>Focus timer linked to your tasks</small></span>
+              <span><strong data-i18n="widget.pomodoro.name">Cronometru Pomodoro</strong><small data-i18n="widget.pomodoro.desc">Cronometru de focus cu statistici zilnice</small></span>
             </button>
             <button type="button" data-add-type="converters" class="add-widget-option">
               <span class="text-base">🧮</span>
-              <span><strong>Engineering Converters</strong><small>Hex/Dec/Bin, Endianness, RF & Speed</small></span>
+              <span><strong data-i18n="widget.converters.name">Convertoare inginerești</strong><small data-i18n="widget.converters.desc">Hex/Dec/Bin, Endianness, RF & Viteză</small></span>
+            </button>
+            <button type="button" data-add-type="habits" class="add-widget-option">
+              <span class="text-base">🔥</span>
+              <span><strong data-i18n="widget.habits.name">Habit Tracker</strong><small data-i18n="widget.habits.desc">Obiceiuri zilnice și serii (streaks)</small></span>
             </button>
           </div>
         </div>
@@ -136,13 +147,15 @@
             id="widgets-manager-btn"
             type="button"
             class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-white/85 hover:text-white hover:bg-white/10 transition-all"
-            title="Show or hide widgets in the current workspace"
-            aria-label="Widgets"
+            title="Afișează sau ascunde panourile din spațiul curent"
+            aria-label="Panouri"
+            data-i18n-title="header.widgetsTitle"
+            data-i18n-aria="header.widgets"
           >
             <svg class="w-3.5 h-3.5 text-accent-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
-            <span class="hidden sm:inline">Widgets</span>
+            <span class="hidden sm:inline" data-i18n="header.widgets">Panouri</span>
             <span id="widgets-count-badge" class="rounded-md bg-white/15 px-1.5 text-[10px] font-mono">3/3</span>
           </button>
 
@@ -150,34 +163,37 @@
             id="auto-arrange-btn"
             type="button"
             class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 transition-all"
-            title="Arrange all widgets in the current workspace"
+            title="Aranjează automat toate panourile din spațiul curent"
+            data-i18n-title="header.arrangeTitle"
           >
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
             </svg>
-            <span class="hidden sm:inline">Arrange</span>
+            <span class="hidden sm:inline" data-i18n="header.arrange">Aranjează</span>
           </button>
 
           <button
             id="lock-layout-btn"
             type="button"
             class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 transition-all"
-            title="Lock or unlock widget positions and sizes"
+            title="Blochează sau deblochează pozițiile și dimensiunile panourilor"
+            data-i18n-title="header.lockTitle"
           >
             <span id="lock-layout-icon" aria-hidden="true">🔓</span>
-            <span id="lock-layout-label" class="hidden sm:inline">Lock</span>
+            <span id="lock-layout-label" class="hidden sm:inline" data-i18n="header.lock">Blochează</span>
           </button>
 
           <button
             id="backup-menu-btn"
             type="button"
             class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 transition-all"
-            title="JSON backup and browser bookmark import"
+            title="Backup JSON, sincronizare și import bookmark-uri"
+            data-i18n-title="header.backupTitle"
           >
             <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
             </svg>
-            <span class="hidden sm:inline">Backup & Import</span>
+            <span class="hidden sm:inline" data-i18n="header.backupSync">Backup & Sync</span>
           </button>
 
           <!-- Popover Manager Panouri -->
@@ -186,9 +202,9 @@
             class="hidden absolute left-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] glass-panel rounded-2xl p-3.5 shadow-2xl z-50"
           >
             <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-white/10">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-white/70">Widgets in this workspace</span>
-              <button id="show-all-widgets-btn" type="button" class="text-[11px] text-accent-400 hover:underline">
-                Show all
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-white/70" data-i18n="header.widgetsInWorkspace">Panouri în acest spațiu</span>
+              <button id="show-all-widgets-btn" type="button" class="text-[11px] text-accent-400 hover:underline" data-i18n="header.showAll">
+                Arată toate
               </button>
             </div>
             <div id="widgets-manager-list" class="space-y-1.5 max-h-64 overflow-y-auto custom-scrollbar pr-1"></div>
@@ -197,12 +213,12 @@
           <!-- Popover Backup (Export / Import JSON) + Import Bookmark-uri -->
           <div
             id="backup-popover"
-            class="hidden absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] glass-panel rounded-2xl p-4 shadow-2xl z-50 space-y-3"
+            class="hidden absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-[82vh] overflow-y-auto custom-scrollbar glass-panel rounded-2xl p-4 shadow-2xl z-50 space-y-3"
           >
             <div>
-              <h3 class="text-xs font-semibold uppercase tracking-wider text-white/80">Data Backup (JSON)</h3>
-              <p class="text-[11px] text-white/50 mt-0.5">
-                All workspaces, links, tasks, notes, settings, and custom background.
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-white/80" data-i18n="backup.title">Backup date (JSON)</h3>
+              <p class="text-[11px] text-white/50 mt-0.5" data-i18n="backup.desc">
+                Toate spațiile de lucru, link-urile, sarcinile, notițele, setările și fundalul.
               </p>
             </div>
             <div class="flex flex-col gap-2">
@@ -214,7 +230,7 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                <span>Download Backup (.json)</span>
+                <span data-i18n="backup.download">Descarcă Backup (.json)</span>
               </button>
 
               <label
@@ -224,18 +240,18 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                 </svg>
-                <span>Restore from Backup (.json)</span>
+                <span data-i18n="backup.restore">Restaurează din Backup (.json)</span>
               </label>
               <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
             </div>
 
             <div class="pt-3 border-t border-white/10 space-y-2">
               <div class="flex items-center justify-between">
-                <h3 class="text-xs font-semibold uppercase tracking-wider text-white/80">Auto-Sync File (.json)</h3>
-                <span id="autosync-status-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-white/60">Off</span>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-white/80" data-i18n="backup.autosyncTitle">Auto-Sync fișier (.json)</h3>
+                <span id="autosync-status-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-white/10 text-white/60">Off</span>
               </div>
-              <p id="autosync-status-text" class="text-[11px] text-white/50">
-                Link a local .json file (e.g. in OneDrive) to auto-save every change across browsers.
+              <p id="autosync-status-text" class="text-[11px] text-white/50" data-i18n="backup.autosyncDesc">
+                Conectează un fișier local .json (ex. în OneDrive) pentru salvare automată.
               </p>
               <div class="flex gap-1.5">
                 <button
@@ -264,10 +280,113 @@
               </div>
             </div>
 
+            <!-- Chrome / Brave Profile Sync (extension only) -->
+            <div id="chrome-sync-section" class="hidden pt-3 border-t border-white/10 space-y-2">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-white/80" data-i18n="backup.chromeSyncTitle">Sincronizare Chrome/Brave</h3>
+                <span id="chrome-sync-status-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-white/10 text-white/60">Off</span>
+              </div>
+              <p class="text-[11px] text-white/50" data-i18n="backup.chromeSyncDesc">
+                Sincronizează automat spațiile și setările prin profilul browserului.
+              </p>
+              <label class="flex items-center justify-between gap-2 text-[11px] text-white/80 cursor-pointer">
+                <span data-i18n="backup.chromeSyncEnable">Activează sincronizarea automată</span>
+                <input id="chrome-sync-enable-toggle" type="checkbox" class="custom-checkbox" />
+              </label>
+              <div class="flex gap-1.5">
+                <button
+                  id="chrome-sync-push-btn"
+                  type="button"
+                  class="flex-1 rounded-xl bg-accent-500/20 hover:bg-accent-500/30 border border-accent-400/30 px-2.5 py-1.5 text-xs font-medium text-accent-200 transition-colors"
+                  data-i18n="backup.syncPush"
+                >
+                  Trimite acum
+                </button>
+                <button
+                  id="chrome-sync-pull-btn"
+                  type="button"
+                  class="flex-1 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 px-2.5 py-1.5 text-xs font-medium text-sky-200 transition-colors"
+                  data-i18n="backup.syncPull"
+                >
+                  Preia acum
+                </button>
+              </div>
+            </div>
+
+            <!-- E2E Cloud Sync (Cloudflare Worker + KV) -->
+            <details id="cloud-sync-section" class="pt-3 border-t border-white/10 space-y-2">
+              <summary class="flex items-center justify-between cursor-pointer select-none list-none">
+                <span class="text-xs font-semibold uppercase tracking-wider text-white/80" data-i18n="backup.cloudSyncTitle">Sincronizare Cloud E2E (Cloudflare)</span>
+                <span id="cloud-sync-status-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-white/10 text-white/60">Off</span>
+              </summary>
+              <div class="pt-2 space-y-2">
+                <p class="text-[11px] text-white/50" data-i18n="backup.cloudSyncDesc">
+                  Datele sunt criptate local (AES-256-GCM) înainte de a fi trimise spre Worker-ul tău.
+                </p>
+                <input
+                  id="cloud-sync-url-input"
+                  type="url"
+                  placeholder="https://focushub-sync.your-subdomain.workers.dev"
+                  data-i18n-placeholder="backup.cloudWorkerUrl"
+                  class="w-full rounded-xl bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/35 focus:border-sky-400 focus:outline-hidden select-text"
+                />
+                <div class="flex gap-1.5">
+                  <input
+                    id="cloud-sync-vault-input"
+                    type="text"
+                    placeholder="ID Seif (Vault ID)"
+                    data-i18n-placeholder="backup.cloudVaultId"
+                    class="flex-1 min-w-0 rounded-xl bg-white/10 border border-white/15 px-2.5 py-1 text-xs font-mono text-white placeholder-white/35 focus:border-sky-400 focus:outline-hidden select-text"
+                  />
+                  <button
+                    id="cloud-sync-gen-btn"
+                    type="button"
+                    class="rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-2 py-1 text-[11px] text-white/80 transition-colors"
+                    data-i18n="backup.cloudGenerate"
+                  >
+                    Generează
+                  </button>
+                </div>
+                <input
+                  id="cloud-sync-pass-input"
+                  type="password"
+                  placeholder="Parolă criptare (nu părăsește dispozitivul)"
+                  data-i18n-placeholder="backup.cloudPassphrase"
+                  class="w-full rounded-xl bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/35 focus:border-sky-400 focus:outline-hidden select-text"
+                />
+                <label class="flex items-center justify-between gap-2 text-[11px] text-white/75 cursor-pointer">
+                  <span data-i18n="backup.cloudRemember">Memorează parola pe acest browser</span>
+                  <input id="cloud-sync-remember-toggle" type="checkbox" class="custom-checkbox" />
+                </label>
+                <label class="flex items-center justify-between gap-2 text-[11px] text-white/80 cursor-pointer">
+                  <span data-i18n="backup.cloudEnable">Sincronizare automată la salvare</span>
+                  <input id="cloud-sync-enable-toggle" type="checkbox" class="custom-checkbox" />
+                </label>
+                <div class="flex gap-1.5">
+                  <button
+                    id="cloud-sync-push-btn"
+                    type="button"
+                    class="flex-1 rounded-xl bg-accent-500/20 hover:bg-accent-500/30 border border-accent-400/30 px-2.5 py-1.5 text-xs font-medium text-accent-200 transition-colors"
+                    data-i18n="backup.syncPush"
+                  >
+                    Trimite acum
+                  </button>
+                  <button
+                    id="cloud-sync-pull-btn"
+                    type="button"
+                    class="flex-1 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 px-2.5 py-1.5 text-xs font-medium text-sky-200 transition-colors"
+                    data-i18n="backup.syncPull"
+                  >
+                    Preia acum
+                  </button>
+                </div>
+              </div>
+            </details>
+
             <div class="pt-3 border-t border-white/10">
-              <h3 class="text-xs font-semibold uppercase tracking-wider text-white/80">Browser bookmarks</h3>
-              <p class="text-[11px] text-white/50 mt-0.5 mb-2">
-                Export bookmarks from Chrome/Firefox as an .html file, then upload it here. Each folder becomes a subgroup.
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-white/80" data-i18n="backup.bookmarksTitle">Bookmark-uri browser</h3>
+              <p class="text-[11px] text-white/50 mt-0.5 mb-2" data-i18n="backup.bookmarksDesc">
+                Exportă bookmark-urile din Chrome/Firefox ca .html, apoi încarcă fișierul aici.
               </p>
               <label
                 for="import-bookmarks-input"
@@ -276,9 +395,14 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
                 </svg>
-                <span>Import Bookmarks (.html)</span>
+                <span data-i18n="backup.bookmarksBtn">Importă Bookmark-uri (.html)</span>
               </label>
               <input id="import-bookmarks-input" type="file" accept=".html,.htm,text/html" class="hidden" />
+            </div>
+
+            <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-white/40">
+              <span>FocusHub</span>
+              <span id="app-version-label" class="font-mono"></span>
             </div>
           </div>
         </div>
@@ -288,8 +412,7 @@
       <div id="widget-weather" class="glass-panel relative flex items-center gap-3 px-3.5 py-1.5 rounded-2xl transition-all duration-300">
         <a
           id="weather-msn-icon-link"
-          href="https://www.msn.com/en-us/weather/forecast/in-Sibiu,Romania?loc=eyJsIjoiU2liaXUiLCJyIjoiU2liaXUiLCJjIjoiUm9tYW5pYSIsImkiOiJSTyIsInQiOjEwMiwiZyI6ImVuLXVzIiwieCI6IjI0LjE1MTkiLCJ5IjoiNDUuNzk3NCJ9&weadegreetype=C"
-          target="_blank"
+          href="#"
           rel="noopener noreferrer"
           class="text-xl leading-none select-none hover:scale-105 transition-transform"
           title="Open forecast on MSN Weather"
@@ -299,8 +422,7 @@
         <div class="flex flex-col">
           <a
             id="weather-msn-link"
-            href="https://www.msn.com/en-us/weather/forecast/in-Sibiu,Romania?loc=eyJsIjoiU2liaXUiLCJyIjoiU2liaXUiLCJjIjoiUm9tYW5pYSIsImkiOiJSTyIsInQiOjEwMiwiZyI6ImVuLXVzIiwieCI6IjI0LjE1MTkiLCJ5IjoiNDUuNzk3NCJ9&weadegreetype=C"
-            target="_blank"
+            href="#"
             rel="noopener noreferrer"
             class="flex items-baseline gap-2 hover:text-accent-300 transition-colors"
             title="Open forecast on MSN Weather"
@@ -331,36 +453,36 @@
           id="weather-city-popover"
           class="hidden absolute right-0 top-full mt-2 w-72 glass-panel rounded-2xl p-3 shadow-2xl z-50"
         >
-          <p class="text-[11px] font-medium uppercase tracking-wider text-white/60 mb-2">Select a city</p>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-white/60 mb-2" data-i18n="weather.selectCity">Alege orașul</p>
           <div id="weather-city-list" class="grid grid-cols-2 gap-1.5 text-xs"></div>
 
           <div class="mt-3 pt-2.5 border-t border-white/10 space-y-2">
             <div id="weather-proxy-config" class="space-y-2">
-              <label for="weather-proxy-url-input" class="block text-[10px] font-medium uppercase tracking-wider text-white/60">
-                MSN Weather Proxy (Cloudflare Worker)
+              <label for="weather-proxy-url-input" class="block text-[10px] font-medium uppercase tracking-wider text-white/60" data-i18n="weather.proxyLabel">
+                Proxy Vreme MSN (Cloudflare Worker)
               </label>
               <div class="flex gap-1.5">
                 <input
                   id="weather-proxy-url-input"
                   type="url"
                   placeholder="https://your-worker.workers.dev"
-                  class="flex-1 min-w-0 rounded-xl bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/35 focus:border-sky-400 focus:outline-none select-text"
+                  class="flex-1 min-w-0 rounded-xl bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/35 focus:border-sky-400 focus:outline-hidden select-text"
                 />
                 <button
                   id="weather-proxy-save-btn"
                   type="button"
                   class="rounded-xl bg-sky-500 hover:bg-sky-400 px-2.5 py-1 text-xs font-semibold text-slate-950 transition-colors"
+                  data-i18n="weather.save"
                 >
-                  Save
+                  Salvează
                 </button>
               </div>
             </div>
             <div class="flex items-center justify-between gap-2 text-[10px]">
-              <span id="weather-source-status" class="text-white/55 truncate">Source: Open-Meteo (fallback)</span>
+              <span id="weather-source-status" class="text-white/55 truncate" data-i18n="weather.sourceFallback">Sursă: Open-Meteo (rezervă)</span>
               <a
                 id="weather-popover-msn-link"
-                href="https://www.msn.com/en-us/weather/forecast/in-Sibiu,Romania?loc=eyJsIjoiU2liaXUiLCJyIjoiU2liaXUiLCJjIjoiUm9tYW5pYSIsImkiOiJSTyIsInQiOjEwMiwiZyI6ImVuLXVzIiwieCI6IjI0LjE1MTkiLCJ5IjoiNDUuNzk3NCJ9&weadegreetype=C"
-                target="_blank"
+                href="#"
                 rel="noopener noreferrer"
                 class="shrink-0 text-sky-300 hover:text-sky-200 transition-colors"
               >
@@ -388,25 +510,27 @@
           </span>
         </div>
 
-        <div class="mt-1 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-white/85 drop-shadow">
-          <span id="clock-date" class="font-medium capitalize">Monday, November 2, 2026</span>
+        <div class="mt-1 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-white/85 drop-shadow-sm">
+          <span id="clock-date" class="font-medium capitalize">Joi, 3 Decembrie 2026</span>
           <span
             id="clock-week"
-            class="font-mono text-xs font-semibold text-accent-300 bg-accent-400/15 border border-accent-400/30 px-2.5 py-0.5 rounded-full shadow-sm"
-            title="Week number of the year (ISO 8601 standard)"
+            class="font-mono text-xs font-semibold text-accent-300 bg-accent-400/15 border border-accent-400/30 px-2.5 py-0.5 rounded-full shadow-xs"
+            title="Numărul săptămânii din an (standard ISO 8601)"
+            data-i18n-title="clock.weekTitle"
           >
-            Week 45
+            Săpt. 49
           </span>
           <span class="text-white/30">•</span>
           <span>
-            <span id="greeting-text">Good evening</span>,
+            <span id="greeting-text">Bună seara</span>,
             <span
               id="user-name"
               contenteditable="true"
               spellcheck="false"
-              class="font-semibold border-b border-transparent hover:border-white/40 focus:border-accent-400 focus:outline-none px-1 rounded transition-colors cursor-pointer"
-              title="Click to edit your name"
-            >Explorer</span>
+              class="font-semibold border-b border-transparent hover:border-white/40 focus:border-accent-400 focus:outline-hidden px-1 rounded-sm transition-colors cursor-pointer"
+              title="Click pentru a-ți edita numele"
+              data-i18n-title="clock.editNameTitle"
+            >Explorator</span>
           </span>
         </div>
 
@@ -417,7 +541,8 @@
               id="search-engine-btn"
               type="button"
               class="text-[11px] font-semibold text-sky-300 hover:text-sky-200 bg-sky-400/15 px-2 py-0.5 rounded-lg shrink-0 transition-colors"
-              title="Click to change the web search engine (Google / DuckDuckGo / YouTube / GitHub)"
+              title="Click pentru a schimba motorul de căutare"
+              data-i18n-title="search.engineTitle"
             >
               Google
             </button>
@@ -425,10 +550,10 @@
               id="global-search-input"
               type="text"
               autocomplete="off"
-              placeholder="Search links, notes, or the web... (Ctrl+K)"
-              class="w-full bg-transparent text-xs text-white placeholder-white/45 focus:outline-none select-text"
+              placeholder="Caută link-uri, notițe sau pe web... (Ctrl+K)"
+              class="w-full bg-transparent text-xs text-white placeholder-white/45 focus:outline-hidden select-text"
             />
-            <kbd class="hidden sm:inline-block text-[10px] font-mono text-white/40 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">/</kbd>
+            <kbd id="search-quick-kbd" class="hidden sm:inline-block text-[10px] font-mono text-white/40 bg-white/5 px-1.5 py-0.5 rounded-sm border border-white/10">/</kbd>
           </div>
 
           <div
@@ -453,33 +578,36 @@
           id="change-bg-btn"
           type="button"
           class="glass-pill group flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-medium text-white/85 hover:text-white transition-all"
-          title="Change background image"
+          title="Schimbă imaginea de fundal"
+          data-i18n-title="footer.changeBgTitle"
         >
           <svg class="w-3.5 h-3.5 text-accent-400 transition-transform duration-500 group-hover:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          <span>Change Background</span>
+          <span data-i18n="footer.changeBg">Schimbă fundalul</span>
         </button>
 
         <button
           id="toggle-bg-mode-btn"
           type="button"
           class="glass-pill px-2.5 py-1.5 rounded-2xl text-xs text-white/70 hover:text-white transition-colors"
-          title="Switch between Unsplash photos, gradients, and custom images"
+          title="Comută între poze Unsplash, gradiente și imagini proprii"
+          data-i18n-title="footer.modeTitle"
         >
-          Mode: <span id="bg-mode-label" class="font-medium text-white">Unsplash Photo</span>
+          <span data-i18n="footer.modePrefix">Mod:</span> <span id="bg-mode-label" class="font-medium text-white">Poză 4K Unsplash</span>
         </button>
 
         <button
           id="visual-settings-btn"
           type="button"
           class="glass-pill flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-xs text-white/80 hover:text-white transition-colors"
-          title="Theme, accent color, custom background, and glass effect"
+          title="Temă, culoare de accent, fundal și efect de sticlă"
+          data-i18n-title="footer.aspectTitle"
         >
           <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
           </svg>
-          <span>Aspect</span>
+          <span data-i18n="footer.aspect">Aspect</span>
         </button>
 
         <button
@@ -487,16 +615,17 @@
           type="button"
           aria-pressed="false"
           class="glass-pill flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl text-xs text-white/80 hover:text-white transition-colors"
-          title="Hide the widgets to enjoy the background (click again to bring them back)"
+          title="Ascunde panourile pentru a vedea fundalul"
+          data-i18n-title="footer.toggleWidgetsTitle"
         >
           <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
           </svg>
-          <span id="toggle-widgets-label" class="hidden sm:inline">Hide widgets</span>
+          <span id="toggle-widgets-label" class="hidden sm:inline" data-i18n="footer.hideWidgets">Ascunde panouri</span>
         </button>
 
-        <span id="bg-location-label" class="hidden xl:inline-block text-xs text-white/60 pl-1 drop-shadow">
+        <span id="bg-location-label" class="hidden xl:inline-block text-xs text-white/60 pl-1 drop-shadow-sm">
           📍 Automotive Night Drive (4K) — Unsplash
         </span>
 
@@ -506,62 +635,72 @@
           class="hidden absolute left-0 bottom-full mb-2 w-80 max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto custom-scrollbar glass-panel rounded-2xl p-4 shadow-2xl z-50 space-y-3.5"
         >
           <div class="flex items-center justify-between border-b border-white/10 pb-2">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-white/85">Aspect</h3>
-            <button id="reset-visual-settings-btn" type="button" class="text-[11px] text-sky-300 hover:underline">
-              Reset
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-white/85" data-i18n="settings.title">Aspect & Preferințe</h3>
+            <button id="reset-visual-settings-btn" type="button" class="text-[11px] text-sky-300 hover:underline" data-i18n="settings.reset">
+              Resetează
             </button>
+          </div>
+
+          <!-- Language: RO / EN -->
+          <div>
+            <span class="block text-[11px] font-medium text-white/75 mb-1" data-i18n="settings.language">Limbă / Language</span>
+            <div class="grid grid-cols-2 gap-1 rounded-xl bg-black/25 p-1">
+              <button type="button" data-lang-option="ro" class="theme-option-btn rounded-lg px-2 py-1 text-xs">🇷🇴 Română</button>
+              <button type="button" data-lang-option="en" class="theme-option-btn rounded-lg px-2 py-1 text-xs">🇬🇧 English</button>
+            </div>
           </div>
 
           <!-- Theme: Dark / Light / Auto -->
           <div>
-            <span class="block text-[11px] font-medium text-white/75 mb-1">Panel theme</span>
+            <span class="block text-[11px] font-medium text-white/75 mb-1" data-i18n="settings.panelTheme">Temă panouri</span>
             <div class="grid grid-cols-3 gap-1 rounded-xl bg-black/25 p-1">
-              <button type="button" data-theme-option="dark" class="theme-option-btn rounded-lg px-2 py-1 text-xs">🌙 Dark</button>
-              <button type="button" data-theme-option="light" class="theme-option-btn rounded-lg px-2 py-1 text-xs">☀️ Light</button>
-              <button type="button" data-theme-option="auto" class="theme-option-btn rounded-lg px-2 py-1 text-xs">💻 Auto</button>
+              <button type="button" data-theme-option="dark" class="theme-option-btn rounded-lg px-2 py-1 text-xs" data-i18n="settings.dark">🌙 Întunecată</button>
+              <button type="button" data-theme-option="light" class="theme-option-btn rounded-lg px-2 py-1 text-xs" data-i18n="settings.light">☀️ Luminoasă</button>
+              <button type="button" data-theme-option="auto" class="theme-option-btn rounded-lg px-2 py-1 text-xs" data-i18n="settings.auto">💻 Auto</button>
             </div>
           </div>
 
           <!-- Background category filter & daily auto-rotate -->
           <div class="space-y-2 pt-1 border-t border-white/10">
-            <span class="block pt-1 text-[11px] font-medium text-white/75">Background theme category</span>
+            <span class="block pt-1 text-[11px] font-medium text-white/75" data-i18n="settings.bgCategory">Categorie fundal</span>
             <div id="bg-category-buttons" class="grid grid-cols-2 gap-1 rounded-xl bg-black/25 p-1">
-              <button type="button" data-bg-category="all" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]">✨ All</button>
-              <button type="button" data-bg-category="automotive" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]">🚗 Automotive</button>
-              <button type="button" data-bg-category="software" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]">💻 Software</button>
-              <button type="button" data-bg-category="radar" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]">📡 Radar</button>
-              <button type="button" data-bg-category="nature" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]">🌿 Nature</button>
+              <button type="button" data-bg-category="all" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]" data-i18n="settings.catAll">✨ Toate</button>
+              <button type="button" data-bg-category="automotive" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]" data-i18n="settings.catAutomotive">🚗 Auto</button>
+              <button type="button" data-bg-category="software" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]" data-i18n="settings.catSoftware">💻 Software</button>
+              <button type="button" data-bg-category="radar" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]" data-i18n="settings.catRadar">📡 Radar</button>
+              <button type="button" data-bg-category="nature" class="bg-category-btn rounded-lg px-2 py-1 text-[11px]" data-i18n="settings.catNature">🌿 Natură</button>
             </div>
             <label class="flex items-center justify-between gap-2 text-[11px] text-white/80 cursor-pointer pt-0.5">
-              <span>Auto-change background daily</span>
+              <span data-i18n="settings.dailyAuto">Schimbă fundalul automat zilnic</span>
               <input id="bg-daily-auto-toggle" type="checkbox" class="custom-checkbox" />
             </label>
           </div>
 
           <!-- Accent color -->
           <div>
-            <span class="block text-[11px] font-medium text-white/75 mb-1.5">Accent color</span>
+            <span class="block text-[11px] font-medium text-white/75 mb-1.5" data-i18n="settings.accentColor">Culoare de accent</span>
             <div id="accent-swatches" class="flex flex-wrap gap-2"></div>
           </div>
 
           <!-- Custom image: URL or local file -->
           <div class="space-y-2 pt-1 border-t border-white/10">
-            <label for="custom-bg-url-input" class="block pt-2 text-[11px] font-medium text-white/75">
-              Custom background image (URL or from your computer)
+            <label for="custom-bg-url-input" class="block pt-2 text-[11px] font-medium text-white/75" data-i18n="settings.customBg">
+              Imagine proprie (URL sau din calculator)
             </label>
             <div class="flex gap-1.5">
               <input
                 id="custom-bg-url-input"
                 type="text"
                 placeholder="https://example.com/image-4k.jpg"
-                class="flex-1 min-w-0 rounded-xl bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/35 focus:border-sky-400 focus:outline-none select-text"
+                class="flex-1 min-w-0 rounded-xl bg-white/10 border border-white/15 px-2.5 py-1 text-xs text-white placeholder-white/35 focus:border-sky-400 focus:outline-hidden select-text"
               />
               <button
                 id="apply-custom-bg-btn"
                 type="button"
                 class="rounded-xl bg-sky-500 hover:bg-sky-400 px-2.5 py-1 text-xs font-semibold text-slate-950 transition-colors"
+                data-i18n="settings.apply"
               >
-                Apply
+                Aplică
               </button>
             </div>
             <label
@@ -571,7 +710,7 @@
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
-              <span>Choose an image from your computer...</span>
+              <span data-i18n="settings.chooseLocalBg">Alege o imagine din calculator...</span>
             </label>
             <input id="local-bg-file-input" type="file" accept="image/*" class="hidden" />
           </div>
@@ -579,7 +718,7 @@
           <!-- Background dimming slider -->
           <div>
             <div class="flex justify-between text-[11px] text-white/75 mb-1">
-              <span>Background overlay</span>
+              <span data-i18n="settings.overlayDim">Întunecare fundal</span>
               <span id="overlay-dim-val" class="font-mono text-white/90">22%</span>
             </div>
             <input id="overlay-dim-slider" type="range" min="0" max="85" step="2" class="w-full accent-slider cursor-pointer" />
@@ -588,7 +727,7 @@
           <!-- Slider Opacitate Panouri -->
           <div>
             <div class="flex justify-between text-[11px] text-white/75 mb-1">
-              <span>Panel opacity</span>
+              <span data-i18n="settings.panelOpacity">Opacitate panouri</span>
               <span id="glass-opacity-val" class="font-mono text-white/90">56%</span>
             </div>
             <input id="glass-opacity-slider" type="range" min="0" max="90" step="2" class="w-full accent-slider cursor-pointer" />
@@ -597,21 +736,32 @@
           <!-- Glass blur slider -->
           <div>
             <div class="flex justify-between text-[11px] text-white/75 mb-1">
-              <span>Glass blur (panels)</span>
+              <span data-i18n="settings.glassBlur">Estompare sticlă (panouri)</span>
               <span id="glass-blur-val" class="font-mono text-white/90">22px</span>
             </div>
             <input id="glass-blur-slider" type="range" min="4" max="40" step="2" class="w-full accent-slider cursor-pointer" />
+          </div>
+
+          <div class="pt-2 border-t border-white/10">
+            <button
+              id="open-shortcuts-btn"
+              type="button"
+              class="w-full flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-xs font-medium text-white/85 transition-colors"
+              data-i18n="settings.shortcutsBtn"
+            >
+              ⌨️ Scurtături tastatură
+            </button>
           </div>
         </div>
       </div>
 
       <!-- Indiciu discret -->
-      <div class="hidden lg:flex items-center gap-1.5 text-[11px] text-white/55 drop-shadow">
-        <span>Drag widgets by their top bar • drag links and tasks between lists • Ctrl+Z undoes deletion</span>
+      <div class="hidden lg:flex items-center gap-1.5 text-[11px] text-white/55 drop-shadow-sm">
+        <span id="footer-hint-text">Trage panourile de bara de sus • trage link-uri și sarcini între liste • Ctrl+Z anulează ștergerea</span>
       </div>
 
       <!-- Motivational quote -->
-      <div class="flex min-w-0 max-w-full sm:max-w-md items-center gap-2 text-xs text-white/75 drop-shadow">
+      <div class="flex min-w-0 max-w-full sm:max-w-md items-center gap-2 text-xs text-white/75 drop-shadow-sm">
         <p id="daily-quote" class="min-w-0 italic truncate">
           “Simplicity is the ultimate sophistication.” — Leonardo da Vinci
         </p>
@@ -619,7 +769,8 @@
           id="next-quote-btn"
           type="button"
           class="p-1.5 rounded-xl hover:bg-white/10 text-white/50 hover:text-white transition-colors shrink-0"
-          title="Next quote"
+          title="Citatul următor"
+          data-i18n-title="footer.nextQuoteTitle"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
@@ -628,6 +779,40 @@
       </div>
     </footer>
 
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div
+    id="shortcuts-modal"
+    class="hidden fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+  >
+    <div class="glass-panel w-full max-w-md rounded-2xl p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2">
+        <h3 class="text-sm font-semibold text-white" data-i18n="shortcuts.title">Scurtături de tastatură</h3>
+        <button
+          id="shortcuts-close-btn"
+          type="button"
+          class="rounded-lg px-2 py-0.5 text-xs text-white/60 hover:text-white hover:bg-white/10"
+          data-i18n="shortcuts.close"
+        >
+          Închide
+        </button>
+      </div>
+      <p class="text-[11px] text-white/55" data-i18n="shortcuts.desc">
+        Apasă pe o combinație pentru a o schimba. Apasă Esc pentru a anula.
+      </p>
+      <div id="shortcuts-list" class="space-y-1.5 max-h-72 overflow-y-auto custom-scrollbar pr-1"></div>
+      <div class="pt-2 border-t border-white/10 flex justify-end">
+        <button
+          id="shortcuts-reset-btn"
+          type="button"
+          class="rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-xs text-white/80 transition-colors"
+          data-i18n="shortcuts.resetAll"
+        >
+          Resetează la implicit
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Main application script -->
